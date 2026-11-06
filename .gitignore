@@ -1,0 +1,17 @@
+# Keep device binaries, generated analysis, and local credentials out of Git.
+*.apk
+*.aab
+*.dex
+*.jar
+*.keystore
+*.jks
+*.key
+*.db
+*.sqlite
+*.sqlite3
+*.log
+original/
+analysis/
+tools/
+build/
+dist/

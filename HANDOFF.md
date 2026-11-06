@@ -1,0 +1,171 @@
+# Viwoods Wread highlighting handoff
+
+## Goal and current stopping point
+
+Improve the stock reader's highlighting: preserve the selection start across multiple lines; keep highlighting enabled for successive passages; commit on pen-up with undo; make existing highlights easier to select, adjust, and delete.
+
+The user asked to hand this back to Claude once device access was working. **Device access is now working. No highlighting patch has been implemented or installed.**
+
+## Authorization and device access
+
+The user explicitly approved enabling the vendor ADB debug property: **“You can enable it.”** The reviewed community unlock script was then run successfully against serial `TZ240901YMX00166`.
+
+Debug access is **currently enabled**, intentionally left available for the handoff. USB debugging was already authorized. No network ADB listener was enabled. No root manager, boot changes, or persistent helper was installed.
+
+Confirmed directly on this device:
+
+- Model: `Viwoods AiPaper`
+- Android: `13`
+- Firmware/build display ID: `3.15.15`
+- Build type: `userdebug`
+- Fingerprint: `Viwoods AiPaper/Viwoods AiPaper/Viwoods AiPaper:13/TP1A.220624.014/mp1V9:userdebug/release-keys`
+- `adb shell id`: uid 2000, SELinux shell domain.
+- `adb shell su 0 id`: uid 0, SELinux su domain. Root availability was tested with `id` only.
+- `adb pull` now works.
+- Last inspected foreground screen was Settings, not a backup prompt.
+
+Examples:
+
+```bash
+adb -s TZ240901YMX00166 shell id
+adb -s TZ240901YMX00166 shell su 0 id
+```
+
+Reviewed community repository and unlock script:
+
+`/tmp/claude-1000/-home-tkreek/db5e426a-bcff-4ff9-9065-9eab79b1ac04/scratchpad/dr-km/viwoods-unlock.sh`
+
+This sets `persist.wisky.hold_enable_adb` to the vendor debug value contained in the script. Unlike the older handoff's uncertainty, it **has now been tested on this Android 13 AiPaper**. Use the script's `off` action when debugging is finished to relock access; this has not yet been done because work is being handed over.
+
+## Original APK and analysis
+
+Project root: `/home/tkreek/Work/viwoods-reader`
+
+- Original APK: `original/Wread-2.10.12.53.apk`
+- Size: `424276092` bytes
+- SHA-256: `be4c94287299a32dcb8d803919cd83bc8f2ab5a0eabd0c1e9ce53949dae2327b`
+- Hash record: `original/SHA256SUMS`
+- APK inventory: `analysis/apk-contents.json`
+- Readable Java: `analysis/jadx/sources/`
+- Decoded manifest, resources, and authoritative smali: `analysis/apktool/`
+- Logs: `analysis/jadx.log`, `analysis/apktool.log`
+
+Apktool decoding completed successfully. JADX processed all 10,950 units but exited with 158 decompilation errors. Many relevant reader classes decompiled successfully; consult smali before implementing changes rather than assuming reconstructed Java is exact.
+
+Package is `com.wisky.read`, Wread `2.10.12.53`, versionCode 353. System APK path:
+
+`/product/app/Wread_SE03_2.10.12.53_20260905_21-41-28/Wread_SE03_2.10.12.53_20260905_21-41-28.apk`
+
+The stock app is vendor-signed. It has not been replaced, resigned, disabled, or otherwise modified. Reader data/notes have **not** been backed up: the backup so far is the APK, not the user's annotations or books. Back up relevant data coherently before any experiment that mutates original-reader state.
+
+## Tools prepared locally
+
+Despite the earlier handoff, `jadx` and `apktool` were not installed/on PATH here. Official release artifacts were downloaded into this project and verified against GitHub release SHA-256 digests:
+
+- JADX **1.5.6**: `tools/jadx/bin/jadx`
+- apktool **3.0.3**: `tools/apktool_3.0.3.jar`
+- Existing system ADB **37.0.0**, Java **27**.
+- No reverse-engineering MCP was installed; the CLI tools are working.
+
+JADX needs writable XDG paths in this sandbox. The command used was:
+
+```bash
+cd /home/tkreek/Work/viwoods-reader
+XDG_CONFIG_HOME="$PWD/tools/xdg/config" \
+XDG_CACHE_HOME="$PWD/tools/xdg/cache" \
+XDG_DATA_HOME="$PWD/tools/xdg/data" \
+JAVA_OPTS='-Xmx2g' \
+tools/jadx/bin/jadx --no-res -j 2 -d analysis/jadx \
+  original/Wread-2.10.12.53.apk
+```
+
+Apktool command used:
+
+```bash
+java -Xmx2g -jar tools/apktool_3.0.3.jar d -j 2 --no-debug-info \
+  -p tools/apktool-framework -o analysis/apktool \
+  original/Wread-2.10.12.53.apk
+```
+
+## Relevant code found
+
+Paths below are relative to `analysis/jadx/sources/`.
+
+### Selection engine
+
+`com/foobnix/widget/text/TextSelectionHelper.java`
+
+- `selectText(...)` around line 68: transforms drag coordinates, clears and rebuilds selected words, and chooses single-line versus multi-line selection.
+- `handleSingleTapSelection(...)` around line 171.
+- `handleMultiTapSelection(...)` around line 181.
+- `hasTextAtPoint(...)` tests text under the cursor.
+- Multi-line mode uses word rectangles and a coordinate-derived selection rectangle. This is a promising investigation point, **not a confirmed root cause** of the user's losing-the-start issue.
+
+`com/foobnix/widget/image/BasePageImageView.java`
+
+- `selectText(...)` around line 554 delegates to the helper and updates `PageImageState`.
+- `isDeviceSelectOnBlank(...)` around line 567.
+- `canResumeDeviceSelect(...)` around line 572.
+- `onTouchEvent(...)` around line 589 and inner `ImageSimpleGestureListener.onTouchEvent(...)` around line 690 handle stylus down/move/up.
+- Down captures `xInit/yInit` unless resuming a selection. Move selects using those initial coordinates. Up dispatches selected-text events and handles existing highlights/eraser behavior.
+- Several resume/blank-selection workarounds are keyed to **device ID 2**, rather than just tool type. Inspect real stylus event traces before deciding whether that matters here.
+
+### Highlight persistence and popup
+
+`com/wisky/moduleepub/fragment/BaseReaderFragment.java`
+
+- `deleteMarkText()` around line 721.
+- `onMarkText()` around line 754 stores the selected words and persists the annotation asynchronously through `TextAnnotationHelper`.
+- `onMarkText$lambda$10(...)` around line 795.
+- `deleteMarkTextBYId(...)` around line 935.
+- `onAnchorStateChange(...)` around line 1230 schedules the selection popup after 150 ms or clears selection on hide.
+- `onEvent(...)` handles `MESSAGE_SELECTED_TEXT` by calling `onSelectText()`; the base implementation of `onSelectText()` is empty, so inspect overrides/call chains.
+- `showHideTextSelectors(...)` around line 1451 updates selection handles and selected-highlight state.
+- `showSelectedTextPop()` around line 1484 displays the action popup and chooses its state based on new versus existing annotation.
+
+`com/wisky/moduleepub/window/SelectedTextPopupWindow.java`
+
+- `mark()` calls `selectTextImpl.onMarkText()`.
+- The mark-button callback adds a new highlight or deletes an existing one according to popup state.
+- `cancel()` hides handles and clears selection.
+
+`com/wisky/moduleepub/fragment/WriterFragment.java`
+
+- `onAnchorStateChange(...)` around line 1427 coordinates selection and native writing.
+- `setSelectTextType(...)` around line 1455 sets `AppState.isSelectTexByTouch` when PEN is selected and stops freehand writing in that mode.
+
+`com/wisky/moduleepub/fragment/ReaderViewImplFragment.java`
+
+- Methods around lines 1258–1280 enable/disable selection and set `isSupportToolEvent` / `isAllowTextSelection`.
+
+Other relevant areas:
+
+- `com/foobnix/widget/image/PageImageState.java`
+- `com/foobnix/widget/text/TextWordsContainer.java`
+- `com/wisky/moduleepub/note/TextAnnotationHelper.java`
+- `com/wisky/moduleepub/note/TextAnnotationPositionPolicy.java`
+- `com/wisky/modulereaddb/db/PageTextAnnotation.java`
+- `com/wisky/modulereaddb/ReadConfig.java` — paths are largely built through `MyFileUtils.getExternalFilesDir`; inspect actual storage isolation before installing a renamed clone.
+- `com/wisky/moduleread/activity/ReaderMainActivityEx.java` — selection mode controls and cancellation.
+
+`AppState.isSupportSelectMultiLines` defaults to **true**, so simply enabling that flag is unlikely to be the whole fix.
+
+## Implementation considerations / next steps
+
+1. The user was asked whether to prioritize EPUB, PDF, or both; no answer was received before this handoff. The shared engine above is promising, but do not assume both formats have identical paths without tracing them.
+2. Reproduce using a disposable sample book/document and observe stylus events and selection state. No reproduction or behavioral tests have been performed yet.
+3. Keep a gesture's origin stable; distinguish new selection from adjustment of an existing highlight. Commit only new selections on pen-up; do not accidentally create a duplicate when editing an existing highlight.
+4. Reuse the app's annotation persistence/deletion mechanisms for commit and undo, accounting for their asynchronous writes.
+5. Prefer an isolated experimental app when feasible. Renaming only the manifest package is insufficient: authorities, permission names, hardcoded package references, vendor integrations, and storage paths need review to avoid provider conflicts or touching stock data.
+6. Root is now available if an alternative testing approach is needed, but no system APK replacement, boot modification, injection framework, or persistent root helper has been authorized as a concrete deployment step or installed.
+
+## Community references
+
+- https://github.com/dr-km/viwoods-aipaper
+- https://xdaforums.com/t/viwoods-ai-paper-reader-adb-unlock.4790758/
+- https://github.com/jdkruzr/vw_ink_sdk_unofficial
+- https://github.com/jdkruzr/ViwoodsAppDev
+
+The SDK checkout from the original handoff remains at:
+
+`/tmp/claude-1000/-home-tkreek/db5e426a-bcff-4ff9-9065-9eab79b1ac04/scratchpad/vwsdk`
