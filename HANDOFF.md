@@ -251,3 +251,13 @@ User request: a much simpler home screen, a pretty wallpaper, document names ins
   - Books: `content://com.wisky.ReadContentProvider/query`, sorted by `upDataTime`; opened with `ReadEpubMainActivity` / `ReadMainActivity` + `filePath`, `fileId`, `fileName`, on top of `BookShelfActivity`.
 - Set as default: `adb shell cmd package set-home-activity local.inkhome/.HomeActivity`. Revert: `adb shell cmd package set-home-activity com.wisky.se01/com.wisky.modulerlauncher.LauncherMainActivity` (or Settings > Apps > Default apps > Home app). The vendor launcher is untouched.
 - Verified: home renders; tapping a note opens NoteTakingActivity; tapping a book opens the patched reader (log `ReadLab: defaulting to highlight tool` on a real book); the Home key returns to Ink Home.
+
+## Removed apps (2026-11-06)
+
+At the user's request, removed for user 0 with app data kept (`pm uninstall -k --user 0`): `com.wisky.schedule` (Daily planner), `com.wisky.memo` (Memo), `com.wisky.meeting` (Meeting notes). They stay in the system image. Restore any of them with:
+
+    adb shell cmd package install-existing com.wisky.memo
+
+The Wread Lab test clone (`com.wisky.readlab`) was fully uninstalled; rebuild it with `scripts/build.sh` if it's needed for experiments again.
+
+Reboot persistence for the patched reader (investigated 2026-11-06): the bootloader is locked (`ro.boot.flash.locked=1`, verified boot green), so Magisk/boot-image routes would not boot, and unlocking wipes userdata. No init hook runs anything from a writable location. Note `ro.adb.secure` is unset: ADB needs no authorization while the vendor debug unlock is on (over USB), so never enable ADB over TCP. Proposed (awaiting the user): a host-side service that re-runs `scripts/deploy-stock.sh` when the tablet is plugged in.
