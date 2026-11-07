@@ -1,0 +1,1 @@
+package com.foobnix.widget.text; public class TextSelectionHelper { public TextWordsContainer findSelectedText(float x, float y, android.graphics.Matrix m){return null;} public static boolean isSameRow(org.ebookdroid.droids.mupdf.codec.TextWord a, org.ebookdroid.droids.mupdf.codec.TextWord b){return false;} }

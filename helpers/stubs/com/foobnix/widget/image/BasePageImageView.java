@@ -1,0 +1,1 @@
+package com.foobnix.widget.image; public class BasePageImageView { protected int bookPage; public boolean isLongPress, isIgnoreClick; public float xInit, yInit; public com.foobnix.widget.text.TextSelectionHelper textSelectionHelper; android.graphics.Matrix getConcatMatrix(){return null;} public android.graphics.RectF transform(android.graphics.RectF r, int i){return null;} }

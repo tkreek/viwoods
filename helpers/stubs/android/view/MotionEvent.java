@@ -1,0 +1,1 @@
+package android.view; public final class MotionEvent { public final float getX(){return 0;} public final float getY(){return 0;} public final long getEventTime(){return 0;} public final long getDownTime(){return 0;} }

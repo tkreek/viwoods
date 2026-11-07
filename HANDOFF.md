@@ -183,3 +183,15 @@ Decisions from the user: **EPUB first**; test via a **side-by-side clone**.
 - Verified: the clone installs, launches with an empty library, and opens and renders the EPUB. No highlighting patch has been written yet.
 
 Code-reading note: in `TextSelectionHelper.selectText` multi-line mode, the first line is matched only by words straddling the pen-down y (case 1). If pen-down lands in the leading between lines, case 1 fails and case 3 selects the whole next line, so the start jumps. This is a hypothesis to confirm with real pen traces (`adb logcat | grep -E 'selectText|buildTapRect|onTouchEvent'`).
+
+## Patch 0001: highlighting (2026-11-06)
+
+User feedback on the stock behaviour: gaps between highlighted words; wants auto-save on pen-up; tapping an existing highlight should bring up the menu.
+
+- Helpers in Java (`helpers/src`), compiled against compile-only stubs (`helpers/stubs`) and shipped as `classes5.dex` by `build.sh` (javac `-XDstringConcat=inline`, d8 `--no-desugaring`; the build fails if any `invokedynamic` slips in).
+- `patches/0001-highlighting.patch` hooks:
+  - `PageImageView.onDraw` -> `ReadLabHighlight.drawWords`: consecutive words on the same line are drawn as one band (no gaps, no double-painting).
+  - `ImageSimpleGestureListener.onTouchEvent` ACTION_UP -> `ReadLabHighlight.onPenUp`: in pen-highlight mode, a tap (<16 px movement) on a saved highlight selects it (state ADDED) and shows its menu, like a finger tap does.
+  - `BaseReaderFragment.onAnchorStateChange(true)` -> `ReadLabAutoSave.maybeAutoSave`: a NEW selection in pen-highlight mode (`AppState.isSelectTexByTouch`) is saved immediately via `onMarkText()` and no popup is shown. This runs before the 150 ms popup delay, so a quick next stroke cannot cancel it.
+  - Fields made public for the helpers: BasePageImageView `isLongPress`, `isIgnoreClick`, `xInit`, `yInit`, `textSelectionHelper`; BaseReaderFragment `currentSelectedWords`.
+- Status: builds, installs, opens the book without verifier errors. Waiting on a real-pen test by the user.

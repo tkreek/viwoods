@@ -1,0 +1,1 @@
+package com.foobnix.widget.text; public class TextWordsContainer { public TextWordsContainer clone(){return null;} public long getId(){return 0;} public TextWordState getState(){return null;} public void setSelected(boolean b){} public void setState(TextWordState s){} }

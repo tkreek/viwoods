@@ -1,0 +1,100 @@
+diff -ru a/smali_classes2/com/foobnix/widget/image/BasePageImageView$ImageSimpleGestureListener.smali b/smali_classes2/com/foobnix/widget/image/BasePageImageView$ImageSimpleGestureListener.smali
+--- a/smali_classes2/com/foobnix/widget/image/BasePageImageView$ImageSimpleGestureListener.smali	2026-11-06 16:12:05.181543609 -0800
++++ b/smali_classes2/com/foobnix/widget/image/BasePageImageView$ImageSimpleGestureListener.smali	2026-11-06 16:12:05.212511317 -0800
+@@ -1552,6 +1552,16 @@
+ 
+     if-ne v10, v12, :cond_2f
+ 
++    # ReadLab: a pen tap on an existing highlight opens its menu
++    invoke-static {v0, v1}, Lcom/foobnix/widget/image/ReadLabHighlight;->onPenUp(Lcom/foobnix/widget/image/BasePageImageView$ImageSimpleGestureListener;Landroid/view/MotionEvent;)Z
++
++    move-result v5
++
++    if-eqz v5, :readlab_not_tap
++
++    return v12
++
++    :readlab_not_tap
+     invoke-static {}, Ljava/lang/System;->currentTimeMillis()J
+ 
+     move-result-wide v8
+diff -ru a/smali_classes2/com/foobnix/widget/image/BasePageImageView.smali b/smali_classes2/com/foobnix/widget/image/BasePageImageView.smali
+--- a/smali_classes2/com/foobnix/widget/image/BasePageImageView.smali	2026-11-06 16:12:05.185368235 -0800
++++ b/smali_classes2/com/foobnix/widget/image/BasePageImageView.smali	2026-11-06 16:12:05.213453620 -0800
+@@ -73,9 +73,9 @@
+ 
+ .field private isDeviceSelectResume:Z
+ 
+-.field private isIgnoreClick:Z
++.field public isIgnoreClick:Z
+ 
+-.field private isLongPress:Z
++.field public isLongPress:Z
+ 
+ .field private isMoveNextPrev:I
+ 
+@@ -109,7 +109,7 @@
+ 
+ .field private final scaleDetector:Landroid/view/ScaleGestureDetector;
+ 
+-.field private final textSelectionHelper:Lcom/foobnix/widget/text/TextSelectionHelper;
++.field public final textSelectionHelper:Lcom/foobnix/widget/text/TextSelectionHelper;
+ 
+ .field private textTask:Ljava/util/concurrent/Future;
+     .annotation system Ldalvik/annotation/Signature;
+@@ -126,9 +126,9 @@
+ 
+ .field private final tmpViewRect:Landroid/graphics/RectF;
+ 
+-.field private xInit:F
++.field public xInit:F
+ 
+-.field private yInit:F
++.field public yInit:F
+ 
+ 
+ # direct methods
+diff -ru a/smali_classes2/com/foobnix/widget/image/PageImageView.smali b/smali_classes2/com/foobnix/widget/image/PageImageView.smali
+--- a/smali_classes2/com/foobnix/widget/image/PageImageView.smali	2026-11-06 16:12:05.176641892 -0800
++++ b/smali_classes2/com/foobnix/widget/image/PageImageView.smali	2026-11-06 16:12:05.212309157 -0800
+@@ -300,6 +300,11 @@
+     invoke-interface {v3, v4}, Ljava/util/List;->forEach(Ljava/util/function/Consumer;)V
+ 
+     :goto_0
++    # ReadLab: draw continuous per-line bands instead of one box per word
++    invoke-static {p0, p1, v2}, Lcom/foobnix/widget/image/ReadLabHighlight;->drawWords(Lcom/foobnix/widget/image/PageImageView;Landroid/graphics/Canvas;Ljava/util/List;)V
++
++    goto :cond_7
++
+     invoke-interface {v2}, Ljava/util/List;->isEmpty()Z
+ 
+     move-result v1
+diff -ru a/smali_classes3/com/wisky/moduleepub/fragment/BaseReaderFragment.smali b/smali_classes3/com/wisky/moduleepub/fragment/BaseReaderFragment.smali
+--- a/smali_classes3/com/wisky/moduleepub/fragment/BaseReaderFragment.smali	2026-11-06 16:12:05.189376106 -0800
++++ b/smali_classes3/com/wisky/moduleepub/fragment/BaseReaderFragment.smali	2026-11-06 16:12:05.214119348 -0800
+@@ -350,7 +350,7 @@
+ 
+ .field private currentScrollState:I
+ 
+-.field private currentSelectedWords:Lcom/foobnix/widget/text/TextWordsContainer;
++.field public currentSelectedWords:Lcom/foobnix/widget/text/TextWordsContainer;
+ 
+ .field private final dismissTipsTask:Ljava/lang/Runnable;
+ 
+@@ -6388,6 +6388,16 @@
+     return-void
+ 
+     :cond_0
++    # ReadLab: save a new pen highlight right away instead of waiting for the Save button
++    invoke-static {p0}, Lcom/wisky/moduleepub/fragment/ReadLabAutoSave;->maybeAutoSave(Lcom/wisky/moduleepub/fragment/BaseReaderFragment;)Z
++
++    move-result v0
++
++    if-eqz v0, :readlab_show_popup
++
++    return-void
++
++    :readlab_show_popup
+     const-wide/16 v0, 0x96
+ 
+     iget-object p1, p0, Lcom/wisky/moduleepub/fragment/BaseReaderFragment;->showSelectedTextPopTask:Ljava/lang/Runnable;
