@@ -18,6 +18,7 @@ FILES = [
     "smali_classes2/com/foobnix/widget/image/BasePageImageView.smali",
     "smali_classes3/com/wisky/moduleepub/fragment/BaseReaderFragment.smali",
     "smali_classes3/com/wisky/moduleread/activity/ReaderMainActivityEx.smali",
+    "smali_classes2/com/foobnix/widget/text/TextSelectionHelper.smali",
 ]
 
 
@@ -91,6 +92,23 @@ def apply(b):
 
     # ReadLab: default to the highlight tool instead of writing
     invoke-static {v1}, Lcom/wisky/moduleread/activity/ReadLabDefaults;->selectHighlightTool(Landroid/widget/RadioButton;)V
+""")
+
+    # E: snap both ends of a stroke to words and select between them in reading order
+    edit(b / FILES[5], ".field private page:I", ".field public page:I")
+    in_method(b / FILES[5], ".method public selectText(FFFFLandroid/graphics/Matrix;I)",
+              "    .locals 15\n", """    .locals 15
+
+    # ReadLab: word-snapping selection instead of the stock rectangle test
+    invoke-static/range {p0 .. p5}, Lcom/foobnix/widget/text/ReadLabSelection;->select(Lcom/foobnix/widget/text/TextSelectionHelper;FFFFLandroid/graphics/Matrix;)Lcom/foobnix/widget/text/TextWordsContainer;
+
+    move-result-object v0
+
+    if-eqz v0, :readlab_stock_select
+
+    return-object v0
+
+    :readlab_stock_select
 """)
 
 

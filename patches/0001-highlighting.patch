@@ -1,6 +1,6 @@
 diff -ru a/smali_classes2/com/foobnix/widget/image/BasePageImageView$ImageSimpleGestureListener.smali b/smali_classes2/com/foobnix/widget/image/BasePageImageView$ImageSimpleGestureListener.smali
---- a/smali_classes2/com/foobnix/widget/image/BasePageImageView$ImageSimpleGestureListener.smali	2026-11-06 16:18:58.471723831 -0800
-+++ b/smali_classes2/com/foobnix/widget/image/BasePageImageView$ImageSimpleGestureListener.smali	2026-11-06 16:18:58.472789528 -0800
+--- a/smali_classes2/com/foobnix/widget/image/BasePageImageView$ImageSimpleGestureListener.smali	2026-11-06 16:37:14.324300429 -0800
++++ b/smali_classes2/com/foobnix/widget/image/BasePageImageView$ImageSimpleGestureListener.smali	2026-11-06 16:37:14.326102977 -0800
 @@ -1552,6 +1552,16 @@
  
      if-ne v10, v12, :cond_2f
@@ -19,8 +19,8 @@ diff -ru a/smali_classes2/com/foobnix/widget/image/BasePageImageView$ImageSimple
  
      move-result-wide v8
 diff -ru a/smali_classes2/com/foobnix/widget/image/BasePageImageView.smali b/smali_classes2/com/foobnix/widget/image/BasePageImageView.smali
---- a/smali_classes2/com/foobnix/widget/image/BasePageImageView.smali	2026-11-06 16:18:58.471810167 -0800
-+++ b/smali_classes2/com/foobnix/widget/image/BasePageImageView.smali	2026-11-06 16:18:58.473446089 -0800
+--- a/smali_classes2/com/foobnix/widget/image/BasePageImageView.smali	2026-11-06 16:37:14.324599923 -0800
++++ b/smali_classes2/com/foobnix/widget/image/BasePageImageView.smali	2026-11-06 16:37:14.326712048 -0800
 @@ -73,9 +73,9 @@
  
  .field private isDeviceSelectResume:Z
@@ -55,8 +55,8 @@ diff -ru a/smali_classes2/com/foobnix/widget/image/BasePageImageView.smali b/sma
  
  # direct methods
 diff -ru a/smali_classes2/com/foobnix/widget/image/PageImageView.smali b/smali_classes2/com/foobnix/widget/image/PageImageView.smali
---- a/smali_classes2/com/foobnix/widget/image/PageImageView.smali	2026-11-06 16:18:58.471635662 -0800
-+++ b/smali_classes2/com/foobnix/widget/image/PageImageView.smali	2026-11-06 16:18:58.472650816 -0800
+--- a/smali_classes2/com/foobnix/widget/image/PageImageView.smali	2026-11-06 16:37:14.324032226 -0800
++++ b/smali_classes2/com/foobnix/widget/image/PageImageView.smali	2026-11-06 16:37:14.325977938 -0800
 @@ -300,6 +300,11 @@
      invoke-interface {v3, v4}, Ljava/util/List;->forEach(Ljava/util/function/Consumer;)V
  
@@ -69,9 +69,39 @@ diff -ru a/smali_classes2/com/foobnix/widget/image/PageImageView.smali b/smali_c
      invoke-interface {v2}, Ljava/util/List;->isEmpty()Z
  
      move-result v1
+diff -ru a/smali_classes2/com/foobnix/widget/text/TextSelectionHelper.smali b/smali_classes2/com/foobnix/widget/text/TextSelectionHelper.smali
+--- a/smali_classes2/com/foobnix/widget/text/TextSelectionHelper.smali	2026-11-06 16:37:14.325412907 -0800
++++ b/smali_classes2/com/foobnix/widget/text/TextSelectionHelper.smali	2026-11-06 16:37:14.327629988 -0800
+@@ -12,7 +12,7 @@
+ # instance fields
+ .field private averageCharHeight:F
+ 
+-.field private page:I
++.field public page:I
+ 
+ .field private final pageImageState:Lcom/foobnix/widget/image/PageImageState;
+ 
+@@ -2002,6 +2002,17 @@
+ .method public selectText(FFFFLandroid/graphics/Matrix;I)Lcom/foobnix/widget/text/TextWordsContainer;
+     .locals 15
+ 
++    # ReadLab: word-snapping selection instead of the stock rectangle test
++    invoke-static/range {p0 .. p5}, Lcom/foobnix/widget/text/ReadLabSelection;->select(Lcom/foobnix/widget/text/TextSelectionHelper;FFFFLandroid/graphics/Matrix;)Lcom/foobnix/widget/text/TextWordsContainer;
++
++    move-result-object v0
++
++    if-eqz v0, :readlab_stock_select
++
++    return-object v0
++
++    :readlab_stock_select
++
+     move-object v9, p0
+ 
+     const-string v0, "selectText() fail,not find text,page ="
 diff -ru a/smali_classes3/com/wisky/moduleepub/fragment/BaseReaderFragment.smali b/smali_classes3/com/wisky/moduleepub/fragment/BaseReaderFragment.smali
---- a/smali_classes3/com/wisky/moduleepub/fragment/BaseReaderFragment.smali	2026-11-06 16:18:58.471934004 -0800
-+++ b/smali_classes3/com/wisky/moduleepub/fragment/BaseReaderFragment.smali	2026-11-06 16:18:58.473891810 -0800
+--- a/smali_classes3/com/wisky/moduleepub/fragment/BaseReaderFragment.smali	2026-11-06 16:37:14.324703005 -0800
++++ b/smali_classes3/com/wisky/moduleepub/fragment/BaseReaderFragment.smali	2026-11-06 16:37:14.327120831 -0800
 @@ -350,7 +350,7 @@
  
  .field private currentScrollState:I
@@ -99,8 +129,8 @@ diff -ru a/smali_classes3/com/wisky/moduleepub/fragment/BaseReaderFragment.smali
  
      iget-object p1, p0, Lcom/wisky/moduleepub/fragment/BaseReaderFragment;->showSelectedTextPopTask:Ljava/lang/Runnable;
 diff -ru a/smali_classes3/com/wisky/moduleread/activity/ReaderMainActivityEx.smali b/smali_classes3/com/wisky/moduleread/activity/ReaderMainActivityEx.smali
---- a/smali_classes3/com/wisky/moduleread/activity/ReaderMainActivityEx.smali	2026-11-06 16:18:58.472041382 -0800
-+++ b/smali_classes3/com/wisky/moduleread/activity/ReaderMainActivityEx.smali	2026-11-06 16:18:58.474249861 -0800
+--- a/smali_classes3/com/wisky/moduleread/activity/ReaderMainActivityEx.smali	2026-11-06 16:37:14.325192495 -0800
++++ b/smali_classes3/com/wisky/moduleread/activity/ReaderMainActivityEx.smali	2026-11-06 16:37:14.327432742 -0800
 @@ -11701,6 +11701,9 @@
  
      move-result-object v1

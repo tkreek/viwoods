@@ -1,1 +1,1 @@
-package org.ebookdroid.droids.mupdf.codec; public class TextWord extends android.graphics.RectF { public String w; public int number; }
+package org.ebookdroid.droids.mupdf.codec; public class TextWord extends android.graphics.RectF { public String w; public int number; public int startIndex; public android.graphics.RectF getOriginal(){return null;} }

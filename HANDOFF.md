@@ -205,3 +205,11 @@ User feedback on the stock behaviour: gaps between highlighted words; wants auto
 - Helpers must not access private members across inner classes: javac 11 emits nestmate access, and dex has none without desugaring.
 - Logging: the vendor build drops `Log.d`/`LOG.d`. Use `Log.w` with tag `ReadLab` for anything that should show in logcat.
 - Verified with simulated stylus input (`adb shell input stylus swipe/tap`): opens in highlight mode; two quick highlights 0.3 s apart both saved, no handles or popup; a pen tap on a highlight opens its menu (with delete), which still shows the handles for resizing.
+
+### Patch 0001 update: word-snapping selection
+
+- User feedback: highlighting grabs whole lines too readily; a tap meant for one word sometimes highlights the whole line.
+- Cause (stock `TextSelectionHelper.selectText`): a multi-line drag becomes a rectangle and case 3 takes every word fully inside it vertically. A pen tip that starts slightly above a line or ends slightly below one selects that whole line, and a tap that drifts across a line gap does the same.
+- Fix: hook at the start of `selectText` -> `ReadLabSelection.select` (falls back to stock if it returns null). Each end of the stroke snaps to the nearest non-blank word (nearest line by vertical distance, then nearest word on that line); the selection is every word between the two in reading order. Stock word skipping and `startIndex` assignment are reproduced, because `onMarkText` relies on them. `TextSelectionHelper.page` is made public for `TempHolder.textFromPage`.
+- This applies to finger long-press selection too.
+- Status: built and installed; the user's first strokes on it saved 19-, 6- and 1-word highlights. Awaiting the user's verdict.
