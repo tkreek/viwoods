@@ -1,6 +1,6 @@
 diff -ru a/smali_classes2/com/foobnix/widget/image/BasePageImageView$ImageSimpleGestureListener.smali b/smali_classes2/com/foobnix/widget/image/BasePageImageView$ImageSimpleGestureListener.smali
---- a/smali_classes2/com/foobnix/widget/image/BasePageImageView$ImageSimpleGestureListener.smali	2026-11-06 16:12:05.181543609 -0800
-+++ b/smali_classes2/com/foobnix/widget/image/BasePageImageView$ImageSimpleGestureListener.smali	2026-11-06 16:12:05.212511317 -0800
+--- a/smali_classes2/com/foobnix/widget/image/BasePageImageView$ImageSimpleGestureListener.smali	2026-11-06 16:18:58.471723831 -0800
++++ b/smali_classes2/com/foobnix/widget/image/BasePageImageView$ImageSimpleGestureListener.smali	2026-11-06 16:18:58.472789528 -0800
 @@ -1552,6 +1552,16 @@
  
      if-ne v10, v12, :cond_2f
@@ -19,8 +19,8 @@ diff -ru a/smali_classes2/com/foobnix/widget/image/BasePageImageView$ImageSimple
  
      move-result-wide v8
 diff -ru a/smali_classes2/com/foobnix/widget/image/BasePageImageView.smali b/smali_classes2/com/foobnix/widget/image/BasePageImageView.smali
---- a/smali_classes2/com/foobnix/widget/image/BasePageImageView.smali	2026-11-06 16:12:05.185368235 -0800
-+++ b/smali_classes2/com/foobnix/widget/image/BasePageImageView.smali	2026-11-06 16:12:05.213453620 -0800
+--- a/smali_classes2/com/foobnix/widget/image/BasePageImageView.smali	2026-11-06 16:18:58.471810167 -0800
++++ b/smali_classes2/com/foobnix/widget/image/BasePageImageView.smali	2026-11-06 16:18:58.473446089 -0800
 @@ -73,9 +73,9 @@
  
  .field private isDeviceSelectResume:Z
@@ -55,8 +55,8 @@ diff -ru a/smali_classes2/com/foobnix/widget/image/BasePageImageView.smali b/sma
  
  # direct methods
 diff -ru a/smali_classes2/com/foobnix/widget/image/PageImageView.smali b/smali_classes2/com/foobnix/widget/image/PageImageView.smali
---- a/smali_classes2/com/foobnix/widget/image/PageImageView.smali	2026-11-06 16:12:05.176641892 -0800
-+++ b/smali_classes2/com/foobnix/widget/image/PageImageView.smali	2026-11-06 16:12:05.212309157 -0800
+--- a/smali_classes2/com/foobnix/widget/image/PageImageView.smali	2026-11-06 16:18:58.471635662 -0800
++++ b/smali_classes2/com/foobnix/widget/image/PageImageView.smali	2026-11-06 16:18:58.472650816 -0800
 @@ -300,6 +300,11 @@
      invoke-interface {v3, v4}, Ljava/util/List;->forEach(Ljava/util/function/Consumer;)V
  
@@ -70,8 +70,8 @@ diff -ru a/smali_classes2/com/foobnix/widget/image/PageImageView.smali b/smali_c
  
      move-result v1
 diff -ru a/smali_classes3/com/wisky/moduleepub/fragment/BaseReaderFragment.smali b/smali_classes3/com/wisky/moduleepub/fragment/BaseReaderFragment.smali
---- a/smali_classes3/com/wisky/moduleepub/fragment/BaseReaderFragment.smali	2026-11-06 16:12:05.189376106 -0800
-+++ b/smali_classes3/com/wisky/moduleepub/fragment/BaseReaderFragment.smali	2026-11-06 16:12:05.214119348 -0800
+--- a/smali_classes3/com/wisky/moduleepub/fragment/BaseReaderFragment.smali	2026-11-06 16:18:58.471934004 -0800
++++ b/smali_classes3/com/wisky/moduleepub/fragment/BaseReaderFragment.smali	2026-11-06 16:18:58.473891810 -0800
 @@ -350,7 +350,7 @@
  
  .field private currentScrollState:I
@@ -98,3 +98,16 @@ diff -ru a/smali_classes3/com/wisky/moduleepub/fragment/BaseReaderFragment.smali
      const-wide/16 v0, 0x96
  
      iget-object p1, p0, Lcom/wisky/moduleepub/fragment/BaseReaderFragment;->showSelectedTextPopTask:Ljava/lang/Runnable;
+diff -ru a/smali_classes3/com/wisky/moduleread/activity/ReaderMainActivityEx.smali b/smali_classes3/com/wisky/moduleread/activity/ReaderMainActivityEx.smali
+--- a/smali_classes3/com/wisky/moduleread/activity/ReaderMainActivityEx.smali	2026-11-06 16:18:58.472041382 -0800
++++ b/smali_classes3/com/wisky/moduleread/activity/ReaderMainActivityEx.smali	2026-11-06 16:18:58.474249861 -0800
+@@ -11701,6 +11701,9 @@
+ 
+     move-result-object v1
+ 
++    # ReadLab: default to the highlight tool instead of writing
++    invoke-static {v1}, Lcom/wisky/moduleread/activity/ReadLabDefaults;->selectHighlightTool(Landroid/widget/RadioButton;)V
++
+     if-eqz v1, :cond_1
+ 
+     invoke-virtual {v1}, Landroid/widget/RadioButton;->isChecked()Z

@@ -1,1 +1,1 @@
-package com.foobnix.widget.image; public class PageImageState { public static PageImageState get(){return null;} public void cleanAllSelectedState(int p){} public void setCurrentMarkedWords(com.foobnix.widget.text.TextWordsContainer c){} }
+package com.foobnix.widget.image; public class PageImageState { public static PageImageState get(){return null;} public com.foobnix.widget.text.TextWordsContainer getCurrentMarkedWords(){return null;} public void cleanAllSelectedState(int p){} public void setCurrentMarkedWords(com.foobnix.widget.text.TextWordsContainer c){} }

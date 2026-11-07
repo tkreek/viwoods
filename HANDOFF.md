@@ -195,3 +195,13 @@ User feedback on the stock behaviour: gaps between highlighted words; wants auto
   - `BaseReaderFragment.onAnchorStateChange(true)` -> `ReadLabAutoSave.maybeAutoSave`: a NEW selection in pen-highlight mode (`AppState.isSelectTexByTouch`) is saved immediately via `onMarkText()` and no popup is shown. This runs before the 150 ms popup delay, so a quick next stroke cannot cancel it.
   - Fields made public for the helpers: BasePageImageView `isLongPress`, `isIgnoreClick`, `xInit`, `yInit`, `textSelectionHelper`; BaseReaderFragment `currentSelectedWords`.
 - Status: builds, installs, opens the book without verifier errors. Waiting on a real-pen test by the user.
+
+### Patch 0001 update: no handles after pen-up, highlight tool by default
+
+- User feedback: resize handles stayed visible after lifting the pen; the reader should open in highlight mode, not write mode.
+- Handles: `maybeAutoSave` runs inside `showHideTextSelectors` -> `hideTextSelectors(false)`, where `hideTextSelectors(true)` is a no-op (anchor not yet visible) and the handles are re-shown afterwards. The save is now posted to the main looper, so `onMarkText()` plus `hideTextSelectors(true)` run after the show sequence. Only some saves worked before because of this ordering.
+- Default tool: new hook in `ReaderMainActivityEx.prepareForLoadBook` -> `ReadLabDefaults.selectHighlightTool` checks `rbSelectByPen` before the activity reads it, so books open with `SelectTextType.PEN`.
+- `scripts/gen_patch_0001.py` regenerates the patch from the decoded tree; edit it rather than the `.patch` file.
+- Helpers must not access private members across inner classes: javac 11 emits nestmate access, and dex has none without desugaring.
+- Logging: the vendor build drops `Log.d`/`LOG.d`. Use `Log.w` with tag `ReadLab` for anything that should show in logcat.
+- Verified with simulated stylus input (`adb shell input stylus swipe/tap`): opens in highlight mode; two quick highlights 0.3 s apart both saved, no handles or popup; a pen tap on a highlight opens its menu (with delete), which still shows the handles for resizing.
