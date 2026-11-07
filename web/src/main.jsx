@@ -82,6 +82,69 @@ function installHandwritingGuard() {
   }
 }
 
+// ---- context menu only from the stylus side button ----
+// Long-presses (and slow pen double-taps read as long-presses) open Excalidraw's context menu,
+// which gets in the way of double-tapping a shape to type into it. The menu now opens only when
+// the pen touches down with its side (barrel) button held, reported as the secondary button.
+const SIDE_BUTTON = 2;
+let sideButtonMenuAt = 0;
+let suppressGesture = false;
+
+// Recent input, for debugging on the device: window.__inputLog (last 200 events).
+const inputLog = (window.__inputLog = []);
+function logInput(e) {
+  inputLog.push([Math.round(performance.now()), e.type, e.pointerType || "", e.button ?? "", e.buttons ?? "", e.target?.className?.toString().slice(0, 30) || e.target?.tagName || ""]);
+  if (inputLog.length > 200) inputLog.shift();
+}
+
+function installContextMenuPolicy() {
+  for (const t of ["pointerdown", "pointerup", "contextmenu", "dblclick", "click"]) {
+    window.addEventListener(t, logInput, { capture: true });
+  }
+  window.addEventListener(
+    "pointerdown",
+    (e) => {
+      if (e.pointerType !== "pen" || !(e.buttons & SIDE_BUTTON)) return;
+      // Side button held: open the context menu here and keep this gesture from Excalidraw.
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      suppressGesture = true;
+      sideButtonMenuAt = performance.now();
+      e.target.dispatchEvent(
+        new MouseEvent("contextmenu", {
+          bubbles: true, cancelable: true, clientX: e.clientX, clientY: e.clientY, button: 2, buttons: 2,
+        }),
+      );
+    },
+    { capture: true },
+  );
+  for (const t of ["pointermove", "pointerup", "pointercancel", "mousedown", "mouseup", "click"]) {
+    window.addEventListener(
+      t,
+      (e) => {
+        if (!suppressGesture) return;
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        if (e.cancelable) e.preventDefault();
+        if (t === "pointerup" || t === "pointercancel" || t === "click") suppressGesture = false;
+      },
+      { capture: true },
+    );
+  }
+  window.addEventListener(
+    "contextmenu",
+    (e) => {
+      const fromSideButton = !e.isTrusted && performance.now() - sideButtonMenuAt < 500;
+      if (fromSideButton) return;
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      e.preventDefault();
+    },
+    { capture: true },
+  );
+}
+
 function randomId() {
   return Math.random().toString(36).slice(2) + Date.now().toString(36);
 }
@@ -230,4 +293,5 @@ function App() {
 }
 
 installHandwritingGuard();
+installContextMenuPolicy();
 createRoot(document.getElementById("root")).render(<App />);
