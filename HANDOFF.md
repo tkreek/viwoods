@@ -226,3 +226,14 @@ User feedback on the stock behaviour: gaps between highlighted words; wants auto
 - After: p50 23 ms / p90 28 ms; selection about 6.6% of the UI thread; redraws happen only when the selected range changes.
 - Not done: the vendor fast e-ink mode (`CommonLibManager.setAppMode(pkg, 4)`, as pinch-zoom uses) during drags could cut panel latency further but may render the light-blue band poorly. It's an experiment to offer the user.
 - Known: overlapping highlights stack and darken (the test page is full of overlapping test highlights).
+
+## Patched stock reader deployed (2026-11-06, non-persistent)
+
+User chose to run the patched code as the real `com.wisky.read`, with their existing library, notes and sync.
+
+- Backups taken first (reader force-stopped): `~/Work/viwoods-reader/backups/wread-data-20261106-1654.tgz` (internal) and `wread-external-20261106-1654/` (`/sdcard/Android/data/com.wisky.read`, 7,950 files, 2.2 GB, plus `Download-Learning/`, 14 files of shared-storage books).
+- `scripts/build.sh --stock` builds `build/wread-patched.apk`: the same patch and helpers, no clone transforms, package `com.wisky.read`, signed with the local key.
+- `scripts/deploy-stock.sh`: pushes to `/data/local/readlab/wread-patched.apk` (root-owned, `system_file` label), force-stops the reader and bind-mounts it read-only over `/product/app/Wread_SE03_.../Wread_SE03_....apk`. PackageManager is not involved, so there is no signature check and no data risk; the stock odex is simply ignored (checksum mismatch). Verified: the app process's mount namespace sees the patched hash; the bookshelf with the user's library loads without crashes.
+- `scripts/undeploy-stock.sh`: force-stop, umount, verify the stock SHA-256 `be4c9428...`.
+- **Not persistent:** a reboot restores stock. Re-run `scripts/deploy-stock.sh` after each reboot (needs adb debug access and `su`). Making it survive reboots needs a boot-time hook (e.g. Magisk), which has not been authorised. Never put the patched APK where PackageManager scans it at boot: the signature differs from the recorded vendor one.
+- Debug ADB remains enabled (needed for redeploys). The Wread Lab clone is still installed.

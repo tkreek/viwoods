@@ -1,7 +1,20 @@
 #!/usr/bin/env bash
-# Build the isolated "Wread Lab" clone with patches applied.
-# Usage: scripts/build.sh [--no-patches]
+# Build the patched reader.
+# Usage: scripts/build.sh [--stock] [--no-patches]
+#   default:  isolated "Wread Lab" clone (com.wisky.readlab) -> build/wread-lab.apk
+#   --stock:  same patches as the real package (com.wisky.read) -> build/wread-patched.apk,
+#             for scripts/deploy-stock.sh (bind-mounted over the system APK)
 set -euo pipefail
+
+STOCK=0
+PATCHES=1
+for a in "$@"; do
+  case $a in
+    --stock) STOCK=1 ;;
+    --no-patches) PATCHES=0 ;;
+    *) echo "unknown option $a" >&2; exit 2 ;;
+  esac
+done
 
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 RE=${VIWOODS_RE:-$HOME/Work/viwoods-reader}
@@ -14,9 +27,14 @@ mkdir -p "$OUT"
 rm -rf "$WORK"
 cp -a --reflink=auto "$RE/analysis/apktool" "$WORK"
 
-python3 "$REPO/scripts/clone.py" "$WORK"
+if [[ $STOCK == 0 ]]; then
+  python3 "$REPO/scripts/clone.py" "$WORK"
+  NAME=wread-lab.apk
+else
+  NAME=wread-patched.apk
+fi
 
-if [[ "${1:-}" != "--no-patches" ]]; then
+if [[ $PATCHES == 1 ]]; then
   shopt -s nullglob
   for p in "$REPO"/patches/*.patch; do
     echo "applying $(basename "$p")"
@@ -27,7 +45,7 @@ fi
 java -Xmx4g -jar "$RE/tools/apktool_3.0.3.jar" b -j 8 \
   -p "$RE/tools/apktool-framework" -o "$OUT/unsigned.apk" "$WORK"
 
-if [[ "${1:-}" != "--no-patches" ]]; then
+if [[ $PATCHES == 1 ]]; then
   # Java helpers called by the smali hooks, shipped as an extra classes5.dex.
   H=$OUT/helpers
   rm -rf "$H" && mkdir -p "$H/stubs" "$H/classes" "$H/dex"
@@ -57,6 +75,6 @@ if [[ ! -f "$KEY" ]]; then
     -dname "CN=Wread Lab (local test build)"
 fi
 "$BT/apksigner" sign --alignment-preserved --ks "$KEY" --ks-pass pass:readlab --key-pass pass:readlab \
-  --out "$OUT/wread-lab.apk" "$OUT/aligned.apk"
+  --out "$OUT/$NAME" "$OUT/aligned.apk"
 rm -f "$OUT/unsigned.apk" "$OUT/aligned.apk" "$OUT"/*.idsig
-ls -la "$OUT/wread-lab.apk"
+ls -la "$OUT/$NAME"
