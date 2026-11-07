@@ -1,0 +1,22 @@
+/* E-ink tuning: no animations or transitions (each frame is a panel refresh), no shadows,
+   crisp borders, larger hit targets for a pen. */
+*,
+*::before,
+*::after {
+  animation: none !important;
+  transition: none !important;
+  box-shadow: none !important;
+}
+
+.excalidraw {
+  --border-radius-lg: 0;
+  --border-radius-md: 0;
+  --default-button-size: 3rem;
+  --default-icon-size: 1.4rem;
+  --lg-button-size: 3.4rem;
+  --lg-icon-size: 1.6rem;
+}
+
+.excalidraw .Island {
+  border: 2px solid #1e1e1e;
+}

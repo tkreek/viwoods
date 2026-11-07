@@ -1,0 +1,118 @@
+package local.inkdraw;
+
+import android.app.Activity;
+import android.net.Uri;
+import android.os.Bundle;
+import android.util.Log;
+import android.webkit.ConsoleMessage;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.HashMap;
+import java.util.Map;
+
+/** Full-screen WebView running the bundled, offline Excalidraw (web/dist -> assets/web). */
+public class MainActivity extends Activity {
+    static final String TAG = "InkDraw";
+    /** A fake HTTPS origin: ES modules and fetch() do not work from file:// URLs. */
+    static final String ORIGIN = "https://appassets.androidplatform.net";
+    private static final Map<String, String> MIME = new HashMap<>();
+
+    static {
+        MIME.put("html", "text/html");
+        MIME.put("js", "text/javascript");
+        MIME.put("mjs", "text/javascript");
+        MIME.put("css", "text/css");
+        MIME.put("json", "application/json");
+        MIME.put("svg", "image/svg+xml");
+        MIME.put("png", "image/png");
+        MIME.put("woff2", "font/woff2");
+        MIME.put("woff", "font/woff");
+        MIME.put("ttf", "font/ttf");
+        MIME.put("wasm", "application/wasm");
+    }
+
+    private WebView web;
+    private Bridge bridge;
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        getWindow().setWindowAnimations(0);
+        WebView.setWebContentsDebuggingEnabled(true);
+
+        web = new WebView(this);
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(false);
+        s.setSupportZoom(false);
+        s.setBuiltInZoomControls(false);
+        s.setTextZoom(100);
+
+        bridge = new Bridge(this);
+        web.addJavascriptInterface(bridge, "Android");
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onConsoleMessage(ConsoleMessage m) {
+                Log.i(TAG, "js: " + m.message() + " (" + m.sourceId() + ":" + m.lineNumber() + ")");
+                return true;
+            }
+        });
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
+                return serveAsset(req.getUrl());
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
+                // Keep everything inside the app; nothing external is loaded.
+                return !req.getUrl().toString().startsWith(ORIGIN);
+            }
+        });
+        setContentView(web);
+        web.loadUrl(ORIGIN + "/web/index.html");
+    }
+
+    private WebResourceResponse serveAsset(Uri url) {
+        if (!url.toString().startsWith(ORIGIN + "/")) {
+            // Offline app: refuse anything external (e.g. CDN font fallbacks, telemetry).
+            return new WebResourceResponse("text/plain", "utf-8", 404, "Offline", null, null);
+        }
+        String path = url.getPath();
+        if (path == null || path.contains("..")) {
+            return null;
+        }
+        String asset = path.substring(1);
+        try {
+            InputStream in = getAssets().open(asset);
+            String ext = asset.substring(asset.lastIndexOf('.') + 1).toLowerCase();
+            String mime = MIME.getOrDefault(ext, "application/octet-stream");
+            Map<String, String> headers = new HashMap<>();
+            headers.put("Access-Control-Allow-Origin", "*");
+            return new WebResourceResponse(mime, mime.startsWith("text") ? "utf-8" : null, 200, "OK", headers, in);
+        } catch (IOException e) {
+            Log.w(TAG, "missing asset " + asset);
+            return new WebResourceResponse("text/plain", "utf-8", 404, "Not found", null, null);
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        moveTaskToBack(true);
+    }
+
+    @Override
+    protected void onDestroy() {
+        web.destroy();
+        super.onDestroy();
+    }
+}
