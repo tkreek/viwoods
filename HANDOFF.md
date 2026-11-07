@@ -213,3 +213,16 @@ User feedback on the stock behaviour: gaps between highlighted words; wants auto
 - Fix: hook at the start of `selectText` -> `ReadLabSelection.select` (falls back to stock if it returns null). Each end of the stroke snaps to the nearest non-blank word (nearest line by vertical distance, then nearest word on that line); the selection is every word between the two in reading order. Stock word skipping and `startIndex` assignment are reproduced, because `onMarkText` relies on them. `TextSelectionHelper.page` is made public for `TempHolder.textFromPage`.
 - This applies to finger long-press selection too.
 - Status: built and installed; the user's first strokes on it saved 19-, 6- and 1-word highlights. Awaiting the user's verdict.
+
+### Patch 0001 update: drag responsiveness
+
+- User feedback: lag between the pen moving and the highlight following.
+- Profiled with root `simpleperf record -p <pid> -g` during `input stylus swipe` (perf.data in `/data/local/tmp`), plus `dumpsys gfxinfo`.
+- Before: frames p50 31 ms / p90 61 ms. About 27% of the UI thread went to blankj `LogUtils` (`PageImageState.resetMatrix` logs on every `getConcatMatrix`, and each call builds a stack-trace header); ReadLabSelection took 16% (rebuilding and transforming every word on each move).
+- Fixes:
+  - `ReadLabDefaults` switches `LogUtils` off when a book opens, unless the marker file `/sdcard/Android/data/com.wisky.readlab/files/verbose-log` exists. `Learning-APP` logs are therefore gone by default; create the marker to get them back.
+  - `ReadLabSelection` caches the page's word list, rects and flat bounds (keyed on the pageText array, the helper and the first word's transformed rect); fills the selection list directly (no per-word `contains()`, no sort); reports "unchanged" when the snapped range is the same.
+  - `BasePageImageView.selectText`: returns early (no state update, no redraw) when unchanged; `post(invalidate)` is replaced with an immediate `invalidate()` on the UI thread.
+- After: p50 23 ms / p90 28 ms; selection about 6.6% of the UI thread; redraws happen only when the selected range changes.
+- Not done: the vendor fast e-ink mode (`CommonLibManager.setAppMode(pkg, 4)`, as pinch-zoom uses) during drags could cut panel latency further but may render the light-blue band poorly. It's an experiment to offer the user.
+- Known: overlapping highlights stack and darken (the test page is full of overlapping test highlights).

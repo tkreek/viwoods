@@ -1,6 +1,6 @@
 diff -ru a/smali_classes2/com/foobnix/widget/image/BasePageImageView$ImageSimpleGestureListener.smali b/smali_classes2/com/foobnix/widget/image/BasePageImageView$ImageSimpleGestureListener.smali
---- a/smali_classes2/com/foobnix/widget/image/BasePageImageView$ImageSimpleGestureListener.smali	2026-11-06 16:37:14.324300429 -0800
-+++ b/smali_classes2/com/foobnix/widget/image/BasePageImageView$ImageSimpleGestureListener.smali	2026-11-06 16:37:14.326102977 -0800
+--- a/smali_classes2/com/foobnix/widget/image/BasePageImageView$ImageSimpleGestureListener.smali	2026-11-06 16:46:10.767755798 -0800
++++ b/smali_classes2/com/foobnix/widget/image/BasePageImageView$ImageSimpleGestureListener.smali	2026-11-06 16:46:10.770265529 -0800
 @@ -1552,6 +1552,16 @@
  
      if-ne v10, v12, :cond_2f
@@ -19,8 +19,8 @@ diff -ru a/smali_classes2/com/foobnix/widget/image/BasePageImageView$ImageSimple
  
      move-result-wide v8
 diff -ru a/smali_classes2/com/foobnix/widget/image/BasePageImageView.smali b/smali_classes2/com/foobnix/widget/image/BasePageImageView.smali
---- a/smali_classes2/com/foobnix/widget/image/BasePageImageView.smali	2026-11-06 16:37:14.324599923 -0800
-+++ b/smali_classes2/com/foobnix/widget/image/BasePageImageView.smali	2026-11-06 16:37:14.326712048 -0800
+--- a/smali_classes2/com/foobnix/widget/image/BasePageImageView.smali	2026-11-06 16:46:10.768016250 -0800
++++ b/smali_classes2/com/foobnix/widget/image/BasePageImageView.smali	2026-11-06 16:46:10.771965613 -0800
 @@ -73,9 +73,9 @@
  
  .field private isDeviceSelectResume:Z
@@ -54,9 +54,39 @@ diff -ru a/smali_classes2/com/foobnix/widget/image/BasePageImageView.smali b/sma
  
  
  # direct methods
+@@ -4446,17 +4446,24 @@
+ 
+     move-result-object p1
+ 
++    # ReadLab: nothing changed since the last pen move -> no state update, no redraw
++    invoke-static {}, Lcom/foobnix/widget/text/ReadLabSelection;->consumeUnchanged()Z
++
++    move-result p2
++
++    if-eqz p2, :readlab_selection_changed
++
++    return-object p1
++
++    :readlab_selection_changed
+     invoke-static {}, Lcom/foobnix/widget/image/PageImageState;->get()Lcom/foobnix/widget/image/PageImageState;
+ 
+     move-result-object p2
+ 
+     invoke-virtual {p2, p1}, Lcom/foobnix/widget/image/PageImageState;->setCurrentMarkedWords(Lcom/foobnix/widget/text/TextWordsContainer;)V
+ 
+-    new-instance p2, Lcom/foobnix/widget/image/BasePageImageView$$ExternalSyntheticLambda0;
+-
+-    invoke-direct {p2, p0}, Lcom/foobnix/widget/image/BasePageImageView$$ExternalSyntheticLambda0;-><init>(Lcom/foobnix/widget/image/BasePageImageView;)V
+-
+-    invoke-virtual {p0, p2}, Lcom/foobnix/widget/image/BasePageImageView;->post(Ljava/lang/Runnable;)Z
++    # ReadLab: redraw now instead of post()ing the invalidate to the next loop turn
++    invoke-static {p0}, Lcom/foobnix/widget/image/ReadLabHighlight;->invalidateNow(Lcom/foobnix/widget/image/BasePageImageView;)V
+ 
+     return-object p1
+ .end method
 diff -ru a/smali_classes2/com/foobnix/widget/image/PageImageView.smali b/smali_classes2/com/foobnix/widget/image/PageImageView.smali
---- a/smali_classes2/com/foobnix/widget/image/PageImageView.smali	2026-11-06 16:37:14.324032226 -0800
-+++ b/smali_classes2/com/foobnix/widget/image/PageImageView.smali	2026-11-06 16:37:14.325977938 -0800
+--- a/smali_classes2/com/foobnix/widget/image/PageImageView.smali	2026-11-06 16:46:10.767666342 -0800
++++ b/smali_classes2/com/foobnix/widget/image/PageImageView.smali	2026-11-06 16:46:10.770137032 -0800
 @@ -300,6 +300,11 @@
      invoke-interface {v3, v4}, Ljava/util/List;->forEach(Ljava/util/function/Consumer;)V
  
@@ -70,8 +100,8 @@ diff -ru a/smali_classes2/com/foobnix/widget/image/PageImageView.smali b/smali_c
  
      move-result v1
 diff -ru a/smali_classes2/com/foobnix/widget/text/TextSelectionHelper.smali b/smali_classes2/com/foobnix/widget/text/TextSelectionHelper.smali
---- a/smali_classes2/com/foobnix/widget/text/TextSelectionHelper.smali	2026-11-06 16:37:14.325412907 -0800
-+++ b/smali_classes2/com/foobnix/widget/text/TextSelectionHelper.smali	2026-11-06 16:37:14.327629988 -0800
+--- a/smali_classes2/com/foobnix/widget/text/TextSelectionHelper.smali	2026-11-06 16:46:10.769501839 -0800
++++ b/smali_classes2/com/foobnix/widget/text/TextSelectionHelper.smali	2026-11-06 16:46:10.771800909 -0800
 @@ -12,7 +12,7 @@
  # instance fields
  .field private averageCharHeight:F
@@ -100,8 +130,8 @@ diff -ru a/smali_classes2/com/foobnix/widget/text/TextSelectionHelper.smali b/sm
  
      const-string v0, "selectText() fail,not find text,page ="
 diff -ru a/smali_classes3/com/wisky/moduleepub/fragment/BaseReaderFragment.smali b/smali_classes3/com/wisky/moduleepub/fragment/BaseReaderFragment.smali
---- a/smali_classes3/com/wisky/moduleepub/fragment/BaseReaderFragment.smali	2026-11-06 16:37:14.324703005 -0800
-+++ b/smali_classes3/com/wisky/moduleepub/fragment/BaseReaderFragment.smali	2026-11-06 16:37:14.327120831 -0800
+--- a/smali_classes3/com/wisky/moduleepub/fragment/BaseReaderFragment.smali	2026-11-06 16:46:10.768502863 -0800
++++ b/smali_classes3/com/wisky/moduleepub/fragment/BaseReaderFragment.smali	2026-11-06 16:46:10.771294421 -0800
 @@ -350,7 +350,7 @@
  
  .field private currentScrollState:I
@@ -129,8 +159,8 @@ diff -ru a/smali_classes3/com/wisky/moduleepub/fragment/BaseReaderFragment.smali
  
      iget-object p1, p0, Lcom/wisky/moduleepub/fragment/BaseReaderFragment;->showSelectedTextPopTask:Ljava/lang/Runnable;
 diff -ru a/smali_classes3/com/wisky/moduleread/activity/ReaderMainActivityEx.smali b/smali_classes3/com/wisky/moduleread/activity/ReaderMainActivityEx.smali
---- a/smali_classes3/com/wisky/moduleread/activity/ReaderMainActivityEx.smali	2026-11-06 16:37:14.325192495 -0800
-+++ b/smali_classes3/com/wisky/moduleread/activity/ReaderMainActivityEx.smali	2026-11-06 16:37:14.327432742 -0800
+--- a/smali_classes3/com/wisky/moduleread/activity/ReaderMainActivityEx.smali	2026-11-06 16:46:10.768755774 -0800
++++ b/smali_classes3/com/wisky/moduleread/activity/ReaderMainActivityEx.smali	2026-11-06 16:46:10.771592164 -0800
 @@ -11701,6 +11701,9 @@
  
      move-result-object v1

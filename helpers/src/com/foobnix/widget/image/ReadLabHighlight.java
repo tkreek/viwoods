@@ -3,6 +3,7 @@ package com.foobnix.widget.image;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
+import android.os.Looper;
 import android.util.Log;
 import android.view.MotionEvent;
 
@@ -93,6 +94,18 @@ public final class ReadLabHighlight {
         canvas.drawRect(run, fill);
         if (underline) {
             canvas.drawLine(run.left, run.bottom, run.right, run.bottom, line);
+        }
+    }
+
+    /**
+     * Replaces BasePageImageView.selectText's post(invalidate): redraw right away when on the
+     * UI thread (post() delays it by a main-loop turn, often a whole frame).
+     */
+    public static void invalidateNow(BasePageImageView view) {
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            view.invalidate();
+        } else {
+            view.postInvalidate();
         }
     }
 

@@ -111,6 +111,33 @@ def apply(b):
     :readlab_stock_select
 """)
 
+    # F: responsiveness - skip redraws when the selection did not change, redraw immediately
+    sig = ".method public selectText(FFFFI)Lcom/foobnix/widget/text/TextWordsContainer;"
+    in_method(b / FILES[2], sig,
+              "    move-result-object p1\n\n    invoke-static {}, Lcom/foobnix/widget/image/PageImageState;",
+              """    move-result-object p1
+
+    # ReadLab: nothing changed since the last pen move -> no state update, no redraw
+    invoke-static {}, Lcom/foobnix/widget/text/ReadLabSelection;->consumeUnchanged()Z
+
+    move-result p2
+
+    if-eqz p2, :readlab_selection_changed
+
+    return-object p1
+
+    :readlab_selection_changed
+    invoke-static {}, Lcom/foobnix/widget/image/PageImageState;""")
+    in_method(b / FILES[2], sig,
+              """    new-instance p2, Lcom/foobnix/widget/image/BasePageImageView$$ExternalSyntheticLambda0;
+
+    invoke-direct {p2, p0}, Lcom/foobnix/widget/image/BasePageImageView$$ExternalSyntheticLambda0;-><init>(Lcom/foobnix/widget/image/BasePageImageView;)V
+
+    invoke-virtual {p0, p2}, Lcom/foobnix/widget/image/BasePageImageView;->post(Ljava/lang/Runnable;)Z
+""", """    # ReadLab: redraw now instead of post()ing the invalidate to the next loop turn
+    invoke-static {p0}, Lcom/foobnix/widget/image/ReadLabHighlight;->invalidateNow(Lcom/foobnix/widget/image/BasePageImageView;)V
+""")
+
 
 with tempfile.TemporaryDirectory() as t:
     t = pathlib.Path(t)

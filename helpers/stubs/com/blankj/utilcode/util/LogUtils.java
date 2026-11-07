@@ -1,0 +1,1 @@
+package com.blankj.utilcode.util; public final class LogUtils { public static Config getConfig(){return null;} public static final class Config { public final Config setLogSwitch(boolean b){return this;} } }
