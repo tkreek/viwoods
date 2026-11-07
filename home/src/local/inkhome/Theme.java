@@ -23,6 +23,19 @@ final class Theme {
     private Theme() {
     }
 
+    /**
+     * Keep the system status bar (time, Wi-Fi, battery) readable on e-ink: white bar, dark icons.
+     * Must run after setContentView (the insets controller needs the decor view).
+     */
+    static void lightStatusBar(android.view.Window w) {
+        w.setStatusBarColor(0xFFFFFFFF);
+        android.view.WindowInsetsController c = w.getInsetsController();
+        if (c != null) {
+            c.setSystemBarsAppearance(android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS,
+                    android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS);
+        }
+    }
+
     static Typeface font(Context c) {
         if (regular == null) {
             regular = Typeface.createFromAsset(c.getAssets(), "fonts/iAWriterMonoS-Regular.ttf");

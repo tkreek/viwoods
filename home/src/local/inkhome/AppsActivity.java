@@ -53,5 +53,6 @@ public class AppsActivity extends Activity {
             list.addView(t);
         }
         setContentView(scroll);
+        Theme.lightStatusBar(getWindow());
     }
 }

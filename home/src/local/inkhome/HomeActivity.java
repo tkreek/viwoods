@@ -54,6 +54,7 @@ public class HomeActivity extends Activity {
         super.onCreate(state);
         getWindow().setWindowAnimations(0);
         setContentView(build());
+        Theme.lightStatusBar(getWindow());
     }
 
     @Override
