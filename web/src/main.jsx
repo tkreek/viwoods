@@ -82,12 +82,19 @@ function installHandwritingGuard() {
   }
 }
 
-// ---- context menu only from the stylus side button ----
-// Long-presses (and slow pen double-taps read as long-presses) open Excalidraw's context menu,
-// which gets in the way of double-tapping a shape to type into it. The menu now opens only when
-// the pen touches down with its side (barrel) button held, reported as the secondary button.
-const SIDE_BUTTON = 2;
-let sideButtonMenuAt = 0;
+// ---- double-tap -> text, context menu only from the stylus side button ----
+// On the Viwoods the pen reaches the page as a *touch* pointer, and the second tap of a
+// double-tap often loses its pointerup, so Excalidraw's touch long-press timer opens the
+// context menu instead of text editing. Fixes:
+//  - a second quick tap near the first is turned into a dblclick (Excalidraw: edit text in the
+//    shape / create text) and the rest of that gesture is kept from Excalidraw;
+//  - any context menu Excalidraw opens by itself is closed again (see onChange); the menu only
+//    opens through inkBridge.openContextMenu(), which the app calls for the stylus side button.
+const DOUBLE_TAP_MS = 450;
+const DOUBLE_TAP_PX = 40;
+let menuAllowedUntil = 0;
+let lastTap = { t: 0, x: 0, y: 0 };
+let downAt = null;
 let suppressGesture = false;
 
 // Recent input, for debugging on the device: window.__inputLog (last 200 events).
@@ -97,52 +104,90 @@ function logInput(e) {
   if (inputLog.length > 200) inputLog.shift();
 }
 
-function installContextMenuPolicy() {
+function onCanvas(e) {
+  return e.target instanceof Element && e.target.classList.contains("interactive");
+}
+
+function swallow(e) {
+  e.stopPropagation();
+  e.stopImmediatePropagation();
+  if (e.cancelable) e.preventDefault();
+}
+
+function installTapPolicy() {
   for (const t of ["pointerdown", "pointerup", "contextmenu", "dblclick", "click"]) {
     window.addEventListener(t, logInput, { capture: true });
   }
   window.addEventListener(
     "pointerdown",
     (e) => {
-      if (e.pointerType !== "pen" || !(e.buttons & SIDE_BUTTON)) return;
-      // Side button held: open the context menu here and keep this gesture from Excalidraw.
-      e.stopPropagation();
-      e.stopImmediatePropagation();
-      e.preventDefault();
-      suppressGesture = true;
-      sideButtonMenuAt = performance.now();
-      e.target.dispatchEvent(
-        new MouseEvent("contextmenu", {
-          bubbles: true, cancelable: true, clientX: e.clientX, clientY: e.clientY, button: 2, buttons: 2,
-        }),
-      );
+      if (!e.isPrimary || !onCanvas(e) || editingText()) return;
+      const now = performance.now();
+      const quick = now - lastTap.t < DOUBLE_TAP_MS;
+      const near = Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < DOUBLE_TAP_PX;
+      if (quick && near) {
+        lastTap.t = 0;
+        suppressGesture = true;
+        swallow(e);
+        e.target.dispatchEvent(new MouseEvent("dblclick", {
+          bubbles: true, cancelable: true, clientX: e.clientX, clientY: e.clientY, detail: 2,
+        }));
+        return;
+      }
+      downAt = { t: now, x: e.clientX, y: e.clientY };
     },
     { capture: true },
   );
-  for (const t of ["pointermove", "pointerup", "pointercancel", "mousedown", "mouseup", "click"]) {
+  window.addEventListener(
+    "pointerup",
+    (e) => {
+      if (!downAt) return;
+      const moved = Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y);
+      if (performance.now() - downAt.t < 350 && moved < 12) {
+        lastTap = { t: performance.now(), x: e.clientX, y: e.clientY };
+      }
+      downAt = null;
+    },
+    { capture: true },
+  );
+  for (const t of ["pointermove", "pointerup", "pointercancel", "touchstart", "touchmove", "touchend", "mousedown", "mouseup", "click"]) {
     window.addEventListener(
       t,
       (e) => {
         if (!suppressGesture) return;
-        e.stopPropagation();
-        e.stopImmediatePropagation();
-        if (e.cancelable) e.preventDefault();
-        if (t === "pointerup" || t === "pointercancel" || t === "click") suppressGesture = false;
+        swallow(e);
+        if (t === "pointerup" || t === "pointercancel" || t === "touchend") {
+          setTimeout(() => (suppressGesture = false), 0);
+        }
       },
       { capture: true },
     );
   }
+  // Safety: never stay suppressed if an up event never arrives.
+  setInterval(() => {
+    if (suppressGesture && !downAt) suppressGesture = false;
+  }, 1500);
   window.addEventListener(
     "contextmenu",
     (e) => {
-      const fromSideButton = !e.isTrusted && performance.now() - sideButtonMenuAt < 500;
-      if (fromSideButton) return;
-      e.stopPropagation();
-      e.stopImmediatePropagation();
-      e.preventDefault();
+      if (performance.now() < menuAllowedUntil) return;
+      swallow(e);
     },
     { capture: true },
   );
+}
+
+function contextMenuAllowed() {
+  return performance.now() < menuAllowedUntil;
+}
+
+/** Called by the app for a stylus side-button tap (CSS px). */
+function openContextMenu(x, y) {
+  menuAllowedUntil = performance.now() + 1500;
+  const target = document.elementFromPoint(x, y) || document.body;
+  target.dispatchEvent(new MouseEvent("contextmenu", {
+    bubbles: true, cancelable: true, clientX: x, clientY: y, button: 2, buttons: 2,
+  }));
 }
 
 function randomId() {
@@ -250,6 +295,9 @@ function App() {
   }, []);
 
   const save = useCallback((elements, appState, files) => {
+    if (appState.contextMenu && !contextMenuAllowed()) {
+      setTimeout(() => api.current?.updateScene({ appState: { contextMenu: null } }), 0);
+    }
     syncNative(elements, appState);
     clearTimeout(timer.current);
     timer.current = setTimeout(() => {
@@ -264,6 +312,7 @@ function App() {
     window.inkBridge = {
       api: api.current,
       // Called by the app when the handwriting keyboard closes: commit the text being edited.
+      openContextMenu,
       finishText: () => {
         if (editingText()) document.activeElement.blur();
       },
@@ -293,5 +342,5 @@ function App() {
 }
 
 installHandwritingGuard();
-installContextMenuPolicy();
+installTapPolicy();
 createRoot(document.getElementById("root")).render(<App />);

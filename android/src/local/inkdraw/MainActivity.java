@@ -125,6 +125,49 @@ public class MainActivity extends Activity {
         }
     }
 
+    private boolean sideButtonGesture;
+
+    /**
+     * Pen side button: when a touch goes down with a stylus/secondary button held, open
+     * Excalidraw's context menu there and keep the rest of the gesture from the page.
+     * Down/up events are logged (tag InkDraw) to learn how this pen reports its buttons.
+     */
+    @Override
+    public boolean dispatchTouchEvent(android.view.MotionEvent e) {
+        int action = e.getActionMasked();
+        int buttons = e.getButtonState();
+        if (action == android.view.MotionEvent.ACTION_DOWN || action == android.view.MotionEvent.ACTION_UP) {
+            Log.w(TAG, "touch " + android.view.MotionEvent.actionToString(action) + " tool=" + e.getToolType(0)
+                    + " buttons=" + buttons + " source=0x" + Integer.toHexString(e.getSource())
+                    + " device=" + e.getDeviceId() + " pressure=" + e.getPressure());
+        }
+        int side = android.view.MotionEvent.BUTTON_STYLUS_PRIMARY | android.view.MotionEvent.BUTTON_STYLUS_SECONDARY
+                | android.view.MotionEvent.BUTTON_SECONDARY;
+        if (action == android.view.MotionEvent.ACTION_DOWN && (buttons & side) != 0) {
+            sideButtonGesture = true;
+            float d = getResources().getDisplayMetrics().density;
+            int[] loc = new int[2];
+            web.getLocationInWindow(loc);
+            float x = (e.getX() - loc[0]) / d;
+            float y = (e.getY() - loc[1]) / d;
+            web.evaluateJavascript(String.format(java.util.Locale.ROOT,
+                    "window.inkBridge && window.inkBridge.openContextMenu(%.1f,%.1f)", x, y), null);
+        }
+        if (sideButtonGesture) {
+            if (action == android.view.MotionEvent.ACTION_UP || action == android.view.MotionEvent.ACTION_CANCEL) {
+                sideButtonGesture = false;
+            }
+            return true;
+        }
+        return super.dispatchTouchEvent(e);
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(android.view.KeyEvent e) {
+        Log.w(TAG, "key " + e);
+        return super.dispatchKeyEvent(e);
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
