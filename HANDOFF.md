@@ -169,3 +169,17 @@ Other relevant areas:
 The SDK checkout from the original handoff remains at:
 
 `/tmp/claude-1000/-home-tkreek/db5e426a-bcff-4ff9-9065-9eab79b1ac04/scratchpad/vwsdk`
+
+## Session 2026-11-06: isolated clone pipeline (working)
+
+Decisions from the user: **EPUB first**; test via a **side-by-side clone**.
+
+- Backup of stock internal data: `~/Work/viwoods-reader/backups/wread-data-20261106-1551.tgz` (the 2.1 GB `/sdcard/Android/data/com.wisky.read` is not backed up).
+- `scripts/build.sh [--no-patches]` builds `build/wread-lab.apk` (package `com.wisky.readlab`, label "Wread Lab"), applying `patches/*.patch` to the decoded tree. About 1.5 minutes.
+- `scripts/clone.py` isolation: renamed package/authorities/custom permissions/own actions; INTERNET and MANAGE_EXTERNAL_STORAGE removed; VIEW and login-state intent filters removed; system login/server provider URIs redirected to a stub provider (`clone-smali/.../LoggedOutUserProvider.smali`) that returns an empty cursor, so the app is a logged-out visitor; the startup all-files-access gates are bypassed (storage helpers still fall back to the clone's private dirs).
+- Host is aarch64, so Google's `zipalign` cannot run: `scripts/zipalign.py` replaces it, and signing uses `apksigner --alignment-preserved`. Build-tools r35 are in `~/Work/viwoods-reader/tools/build-tools/` (SHA-1 verified). Local key: `~/Work/viwoods-reader/keys/readlab.jks`.
+- Test book: `scripts/make_test_epub.py` (tagged P###.S# sentences). Open it with:
+  `adb shell am start -n com.wisky.readlab/com.wisky.moduleread.activity.LocalBookOpenActivity -a android.intent.action.VIEW -d file:///sdcard/Android/data/com.wisky.readlab/files/test/highlight-test.epub -t application/epub+zip`
+- Verified: the clone installs, launches with an empty library, and opens and renders the EPUB. No highlighting patch has been written yet.
+
+Code-reading note: in `TextSelectionHelper.selectText` multi-line mode, the first line is matched only by words straddling the pen-down y (case 1). If pen-down lands in the leading between lines, case 1 fails and case 3 selects the whole next line, so the start jumps. This is a hypothesis to confirm with real pen traces (`adb logcat | grep -E 'selectText|buildTapRect|onTouchEvent'`).

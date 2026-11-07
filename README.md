@@ -6,4 +6,4 @@ Start with [HANDOFF.md](HANDOFF.md) for the device state, available tools, origi
 
 The local APK, decompiled sources, and tools remain in `/home/tkreek/Work/viwoods-reader/`. They are not included in this repository.
 
-No highlighting patches have been implemented or installed yet.
+A side-by-side "Wread Lab" clone builds and runs (see HANDOFF.md). No highlighting patches yet.
