@@ -267,3 +267,9 @@ Reboot persistence for the patched reader (investigated 2026-11-06): the bootloa
 - Battery: negligible app drain since the last charge (all apps < 1 mAh over about 30 h; GMS was the top at 0.09 mAh); no wake locks held; the load average of about 10 comes from MediaTek display/driver kthreads in D state (no CPU).
 - Memory was the constraint: 3.9 GB RAM, about 0.9 GB available, 1.3 GB in swap. Applied (user's choice): `pm disable-user --user 0 com.google.android.apps.wellbeing` (undo: `pm enable com.google.android.apps.wellbeing`), `am force-stop com.wisky.se01` (the vendor launcher, 116 MB; still installed as the home fallback; it may be restarted by the system).
 - Kept: `com.android.launcher3` (MtkLauncher3QuickStep is the recents provider), Play Store, GMS, captureLog (Knowledge base), dict (reader dictionary). Bluetooth left on (user's choice).
+
+## Snappiness (2026-11-06)
+
+- Window/transition/animator scales were already 0 (vendor default).
+- The patched reader ran `run-from-apk` (interpreted/JIT: the stock odex doesn't match the bind-mounted APK). `cmd package compile -m speed -f com.wisky.read` compiles the mounted (patched) code; `deploy-stock.sh` now does this after mounting. Also compiled to `speed`: local.inkhome, local.inkdraw, com.android.launcher3 (recents), md.obsidian. Reinstalling an app resets it to `verify` until background dexopt runs; re-run the compile if it feels slow after an update.
+- Cold starts after compiling: reader 1.0 s, Excalidraw 1.35 s, notes 1.0 s (`am start -W`).

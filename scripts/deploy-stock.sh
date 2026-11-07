@@ -25,4 +25,8 @@ mount -o bind,ro $SRC $APK
 '"
 got=$($D shell su 0 sha256sum $APK | cut -d' ' -f1)
 [[ $got == "$want" ]] || { echo "mount check failed: $got != $want" >&2; exit 1; }
+# The stock odex no longer matches, so the reader would run interpreted ("run-from-apk").
+# Compile the patched code to native (about a minute); like the mount, it lasts until reboot.
+echo "compiling the patched reader (about a minute)..."
+$D shell cmd package compile -m speed -f com.wisky.read | tail -1
 echo "patched reader active (until reboot). Open a book; logcat tag ReadLab confirms it."
