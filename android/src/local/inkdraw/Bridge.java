@@ -14,8 +14,11 @@ import java.nio.file.Files;
 public class Bridge {
     private final File file;
     private final File tmp;
+    private final InkOverlay ink;
+    private final android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
 
-    Bridge(Context c) {
+    Bridge(Context c, InkOverlay ink) {
+        this.ink = ink;
         file = new File(c.getFilesDir(), "current.excalidraw");
         tmp = new File(c.getFilesDir(), "current.excalidraw.tmp");
     }
@@ -43,6 +46,35 @@ public class Bridge {
         if (!tmp.renameTo(file)) {
             Log.w(MainActivity.TAG, "save rename failed");
         }
+    }
+
+    // Fast-ink state from the page. JavascriptInterface calls arrive on a WebView thread.
+
+    @JavascriptInterface
+    public void setPenMode(boolean on) {
+        main.post(() -> ink.setPenMode(on));
+    }
+
+    /** rectsJson: [left, top, right, bottom, ...] in CSS pixels. */
+    @JavascriptInterface
+    public void setUiRects(String rectsJson, float dpr) {
+        String body = rectsJson.replaceAll("[\\[\\]\\s]", "");
+        String[] parts = body.isEmpty() ? new String[0] : body.split(",");
+        float[] flat = new float[parts.length];
+        for (int i = 0; i < parts.length; i++) {
+            flat[i] = Float.parseFloat(parts[i]);
+        }
+        main.post(() -> ink.setUiRects(flat, dpr));
+    }
+
+    @JavascriptInterface
+    public void setPenWidth(float cssWidth, float dpr) {
+        main.post(() -> ink.setPenWidth(cssWidth, dpr));
+    }
+
+    @JavascriptInterface
+    public void sceneChanged() {
+        main.post(ink::sceneChanged);
     }
 
     @JavascriptInterface

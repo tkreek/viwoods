@@ -40,6 +40,7 @@ public class MainActivity extends Activity {
 
     private WebView web;
     private Bridge bridge;
+    private InkOverlay ink;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -57,7 +58,9 @@ public class MainActivity extends Activity {
         s.setBuiltInZoomControls(false);
         s.setTextZoom(100);
 
-        bridge = new Bridge(this);
+        ink = new InkOverlay(this, getWindow(), points ->
+                web.evaluateJavascript("window.inkBridge && window.inkBridge.commitStroke(" + points + ")", null));
+        bridge = new Bridge(this, ink);
         web.addJavascriptInterface(bridge, "Android");
         web.setWebChromeClient(new WebChromeClient() {
             @Override
@@ -78,7 +81,10 @@ public class MainActivity extends Activity {
                 return !req.getUrl().toString().startsWith(ORIGIN);
             }
         });
-        setContentView(web);
+        android.widget.FrameLayout root = new android.widget.FrameLayout(this);
+        root.addView(web, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        root.addView(ink, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        setContentView(root);
         web.loadUrl(ORIGIN + "/web/index.html");
     }
 
@@ -103,6 +109,18 @@ public class MainActivity extends Activity {
             Log.w(TAG, "missing asset " + asset);
             return new WebResourceResponse("text/plain", "utf-8", 404, "Not found", null, null);
         }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        ink.onResume();
+    }
+
+    @Override
+    protected void onPause() {
+        ink.onPause();
+        super.onPause();
     }
 
     @Override

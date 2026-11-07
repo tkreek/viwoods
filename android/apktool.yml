@@ -5,7 +5,9 @@ usesFramework:
   - 1
 sdkInfo:
   minSdkVersion: 30
-  targetSdkVersion: 33
+  # Must stay 30: it runs the app in the untrusted_app_30 SELinux domain. Newer targets are
+  # denied the WritingProducer service and the vendor fast-ink library then segfaults.
+  targetSdkVersion: 30
 doNotCompress:
 - arsc
 - woff2

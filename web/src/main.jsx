@@ -1,6 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { Excalidraw, serializeAsJSON } from "@excalidraw/excalidraw";
+import {
+  CaptureUpdateAction,
+  Excalidraw,
+  restoreElements,
+  serializeAsJSON,
+  viewportCoordsToSceneCoords,
+} from "@excalidraw/excalidraw";
 import "@excalidraw/excalidraw/index.css";
 import "./eink.css";
 
@@ -17,6 +23,82 @@ function loadScene() {
     console.warn("could not load scene", e);
     return null;
   }
+}
+
+// ---- fast ink (native overlay draws pen strokes; we turn them into freedraw elements) ----
+
+// Excalidraw renders freedraw with perfect-freehand at size = strokeWidth * 4.25 (thinned);
+// this is the apparent line width per unit of strokeWidth, used for the native preview.
+const FREEDRAW_WIDTH_FACTOR = 2.2;
+const UI_SELECTORS = [
+  ".layer-ui__wrapper button",
+  ".layer-ui__wrapper input",
+  ".layer-ui__wrapper label",
+  ".layer-ui__wrapper .Island",
+  ".layer-ui__wrapper .dropdown-menu",
+  ".popover",
+  ".Modal",
+  ".excalidraw-modal-container",
+].join(",");
+
+function uiRects() {
+  const out = [];
+  for (const el of document.querySelectorAll(UI_SELECTORS)) {
+    const r = el.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) out.push(r.left, r.top, r.right, r.bottom);
+  }
+  return out;
+}
+
+function randomId() {
+  return Math.random().toString(36).slice(2) + Date.now().toString(36);
+}
+
+function commitStroke(api, points) {
+  const st = api.getAppState();
+  const scene = points.map(([x, y, p]) => {
+    const s = viewportCoordsToSceneCoords({ clientX: x, clientY: y }, st);
+    return [s.x, s.y, p];
+  });
+  const [x0, y0] = scene[0];
+  const xs = scene.map((p) => p[0]);
+  const ys = scene.map((p) => p[1]);
+  const el = {
+    type: "freedraw",
+    id: randomId(),
+    x: x0,
+    y: y0,
+    width: Math.max(...xs) - Math.min(...xs),
+    height: Math.max(...ys) - Math.min(...ys),
+    points: scene.map(([x, y]) => [x - x0, y - y0]),
+    pressures: scene.map((p) => p[2]),
+    simulatePressure: false,
+    lastCommittedPoint: null,
+    strokeColor: st.currentItemStrokeColor,
+    backgroundColor: "transparent",
+    fillStyle: st.currentItemFillStyle,
+    strokeWidth: st.currentItemStrokeWidth,
+    strokeStyle: "solid",
+    roughness: st.currentItemRoughness,
+    opacity: st.currentItemOpacity,
+    angle: 0,
+    groupIds: [],
+    frameId: null,
+    roundness: null,
+    seed: Math.floor(Math.random() * 2 ** 31),
+    version: 1,
+    versionNonce: Math.floor(Math.random() * 2 ** 31),
+    isDeleted: false,
+    boundElements: null,
+    updated: Date.now(),
+    link: null,
+    locked: false,
+  };
+  const [restored] = restoreElements([el], null);
+  api.updateScene({
+    elements: [...api.getSceneElementsIncludingDeleted(), restored],
+    captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+  });
 }
 
 function App() {
@@ -41,7 +123,39 @@ function App() {
   const timer = useRef(null);
   const [ready, setReady] = useState(false);
 
+  const last = useRef({ pen: null, width: null, view: "", rects: "" });
+  const rectTimer = useRef(null);
+
+  const syncNative = useCallback((elements, appState) => {
+    if (!native) return;
+    const dpr = window.devicePixelRatio || 1;
+    const pen = appState.activeTool?.type === "freedraw";
+    if (pen !== last.current.pen) {
+      last.current.pen = pen;
+      native.setPenMode(pen);
+    }
+    const width = appState.currentItemStrokeWidth * FREEDRAW_WIDTH_FACTOR * appState.zoom.value;
+    if (width !== last.current.width) {
+      last.current.width = width;
+      native.setPenWidth(width, dpr);
+    }
+    const view = `${appState.scrollX},${appState.scrollY},${appState.zoom.value},${elements.length},${appState.openPopup},${appState.openMenu}`;
+    if (view !== last.current.view) {
+      last.current.view = view;
+      native.sceneChanged();
+    }
+    clearTimeout(rectTimer.current);
+    rectTimer.current = setTimeout(() => {
+      const rects = JSON.stringify(uiRects());
+      if (rects !== last.current.rects) {
+        last.current.rects = rects;
+        native.setUiRects(rects, dpr);
+      }
+    }, 150);
+  }, []);
+
   const save = useCallback((elements, appState, files) => {
+    syncNative(elements, appState);
     clearTimeout(timer.current);
     timer.current = setTimeout(() => {
       const json = serializeAsJSON(elements, appState, files, "local");
@@ -52,7 +166,13 @@ function App() {
 
   useEffect(() => {
     if (!ready) return;
-    window.inkBridge = { api: api.current };
+    window.inkBridge = {
+      api: api.current,
+      commitStroke: (points) => commitStroke(api.current, points),
+    };
+    window.addEventListener("resize", () =>
+      syncNative(api.current.getSceneElements(), api.current.getAppState()),
+    );
     if (native) native.ready();
   }, [ready]);
 
