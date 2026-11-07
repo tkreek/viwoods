@@ -50,6 +50,38 @@ function uiRects() {
   return out;
 }
 
+// ---- handwriting keyboard (Viwoods smart IME) ----
+// The vendor IME captures pen strokes anywhere on screen while a text field is focused. But the
+// same pen touches also reach the page, and Excalidraw treats a pointerdown outside its text
+// editor as "click elsewhere": it ends editing, the IME closes and the handwriting is lost.
+// So while a text element is being edited, every touch outside the editor and outside the UI is
+// swallowed before Excalidraw sees it: the pen (handwriting goes to the IME) and also fingers,
+// because the writing hand rests on the screen. To finish: tap the toolbar/a panel, or close the
+// keyboard (the app then calls window.inkBridge.finishText()).
+const PEN_EVENTS = ["pointerdown", "pointermove", "pointerup", "pointercancel", "mousedown", "mouseup", "click", "dblclick", "touchstart", "touchmove", "touchend"];
+
+function editingText() {
+  const el = document.activeElement;
+  return !!el && el.classList.contains("excalidraw-wysiwyg");
+}
+
+function installHandwritingGuard() {
+  for (const type of PEN_EVENTS) {
+    window.addEventListener(
+      type,
+      (e) => {
+        if (!editingText()) return;
+        const target = e.target instanceof Element ? e.target : null;
+        if (target && (target.closest(".excalidraw-wysiwyg") || target.closest(UI_SELECTORS))) return;
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        if (e.cancelable) e.preventDefault();
+      },
+      { capture: true, passive: false },
+    );
+  }
+}
+
 function randomId() {
   return Math.random().toString(36).slice(2) + Date.now().toString(36);
 }
@@ -168,6 +200,10 @@ function App() {
     if (!ready) return;
     window.inkBridge = {
       api: api.current,
+      // Called by the app when the handwriting keyboard closes: commit the text being edited.
+      finishText: () => {
+        if (editingText()) document.activeElement.blur();
+      },
       commitStroke: (points) => commitStroke(api.current, points),
     };
     window.addEventListener("resize", () =>
@@ -193,4 +229,5 @@ function App() {
   );
 }
 
+installHandwritingGuard();
 createRoot(document.getElementById("root")).render(<App />);

@@ -21,6 +21,31 @@ public class Bridge {
         this.ink = ink;
         file = new File(c.getFilesDir(), "current.excalidraw");
         tmp = new File(c.getFilesDir(), "current.excalidraw.tmp");
+        backupOnOpen(new File(c.getFilesDir(), "backups"));
+    }
+
+    private static final int KEEP_BACKUPS = 20;
+
+    /** Safety net: a timestamped copy of the drawing each time the app opens (last 20 kept). */
+    private void backupOnOpen(File dir) {
+        if (!file.exists() || file.length() == 0) {
+            return;
+        }
+        try {
+            dir.mkdirs();
+            String stamp = new java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.ROOT).format(new java.util.Date());
+            Files.copy(file.toPath(), new File(dir, "drawing-" + stamp + ".excalidraw").toPath(),
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            File[] all = dir.listFiles((d, n) -> n.endsWith(".excalidraw"));
+            if (all != null && all.length > KEEP_BACKUPS) {
+                java.util.Arrays.sort(all);
+                for (int i = 0; i < all.length - KEEP_BACKUPS; i++) {
+                    all[i].delete();
+                }
+            }
+        } catch (IOException e) {
+            Log.w(MainActivity.TAG, "backup failed", e);
+        }
     }
 
     @JavascriptInterface

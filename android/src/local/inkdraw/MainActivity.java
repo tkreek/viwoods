@@ -41,6 +41,7 @@ public class MainActivity extends Activity {
     private WebView web;
     private Bridge bridge;
     private InkOverlay ink;
+    private boolean imeVisible;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -85,6 +86,19 @@ public class MainActivity extends Activity {
         root.addView(web, new android.widget.FrameLayout.LayoutParams(-1, -1));
         root.addView(ink, new android.widget.FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
+        // When the handwriting keyboard closes, finish the text being edited in Excalidraw
+        // (touches outside the editor are ignored while editing; see main.jsx).
+        root.setOnApplyWindowInsetsListener((v, insets) -> {
+            boolean ime = insets.isVisible(android.view.WindowInsets.Type.ime());
+            if (ime != imeVisible) {
+                Log.i(TAG, "keyboard " + (ime ? "shown" : "hidden"));
+            }
+            if (imeVisible && !ime) {
+                web.evaluateJavascript("window.inkBridge && window.inkBridge.finishText()", null);
+            }
+            imeVisible = ime;
+            return v.onApplyWindowInsets(insets);
+        });
         web.loadUrl(ORIGIN + "/web/index.html");
     }
 
