@@ -36,6 +36,7 @@ const UI_SELECTORS = [
 function uiRects() {
   const out = [];
   for (const el of document.querySelectorAll(UI_SELECTORS)) {
+    if (el.closest(".ink-hide-props .App-menu__left")) continue;  // hidden panel: canvas for ink
     const r = el.getBoundingClientRect();
     if (r.width > 0 && r.height > 0) out.push(r.left, r.top, r.right, r.bottom);
   }
@@ -338,13 +339,34 @@ function Editor({ file, onSaved, onChangeFile }) {
 
   useEffect(() => {
     if (!ready) return;
+    document.documentElement.classList.toggle("ink-hide-props", localStorage.getItem("ink-hide-props") === "1");
     window.inkBridge = {
       api: api.current,
       flush,
       openContextMenu,
+      // Pen side-button click while hovering (from the app): show/hide the properties panel
+      // on the left. Remembered across launches; UI rects are re-sent so fast ink covers
+      // the area the panel used.
+      togglePanel: () => {
+        const hidden = document.documentElement.classList.toggle("ink-hide-props");
+        localStorage.setItem("ink-hide-props", hidden ? "1" : "");
+        requestAnimationFrame(() => syncNative(api.current.getSceneElements(), api.current.getAppState()));
+        return hidden;
+      },
       // Called by the app when the handwriting keyboard closes: commit the text being edited.
       finishText: () => {
-        if (editingText()) document.activeElement.blur();
+        if (!editingText()) return false;
+        document.activeElement.blur();
+        return true;
+      },
+      // A finger tap while writing (from the app, CSS px): finish only if it landed outside
+      // the text box, so taps inside it still move the cursor.
+      finishTextAt: (x, y) => {
+        if (!editingText()) return false;
+        const hit = document.elementFromPoint(x, y);
+        if (hit && hit.closest(".excalidraw-wysiwyg")) return false;
+        document.activeElement.blur();
+        return true;
       },
       commitStroke: (points) => commitStroke(api.current, points),
     };

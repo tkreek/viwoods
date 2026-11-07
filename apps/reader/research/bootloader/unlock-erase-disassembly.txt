@@ -1,0 +1,68 @@
+
+/tmp/viwoods-lk.elf:	file format elf32-littlearm
+
+Disassembly of section .text:
+
+00000000 <_binary_viwood_patches_research_bootloader_lk_b_img_start>:
+   35d6c: 4825         	ldr	r0, [pc, #0x94]         @ 0x35e04 <_binary_viwood_patches_research_bootloader_lk_b_img_start+0x35e04>
+   35d6e: 4926         	ldr	r1, [pc, #0x98]         @ 0x35e08 <_binary_viwood_patches_research_bootloader_lk_b_img_start+0x35e08>
+   35d70: b510         	push	{r4, lr}
+   35d72: 4478         	add	r0, pc
+   35d74: 4479         	add	r1, pc
+   35d76: f01a ff01    	bl	0x50b7c <_binary_viwood_patches_research_bootloader_lk_b_img_start+0x50b7c> @ imm = #0x1ae02
+   35d7a: 2800         	cmp	r0, #0x0
+   35d7c: d13b         	bne	0x35df6 <_binary_viwood_patches_research_bootloader_lk_b_img_start+0x35df6> @ imm = #0x76
+   35d7e: 4823         	ldr	r0, [pc, #0x8c]         @ 0x35e0c <_binary_viwood_patches_research_bootloader_lk_b_img_start+0x35e0c>
+   35d80: 4478         	add	r0, pc
+   35d82: f01b fea7    	bl	0x51ad4 <_binary_viwood_patches_research_bootloader_lk_b_img_start+0x51ad4> @ imm = #0x1bd4e
+   35d86: b168         	cbz	r0, 0x35da4 <_binary_viwood_patches_research_bootloader_lk_b_img_start+0x35da4> @ imm = #0x1a
+   35d88: 4821         	ldr	r0, [pc, #0x84]         @ 0x35e10 <_binary_viwood_patches_research_bootloader_lk_b_img_start+0x35e10>
+   35d8a: 4478         	add	r0, pc
+   35d8c: f001 ff20    	bl	0x37bd0 <_binary_viwood_patches_research_bootloader_lk_b_img_start+0x37bd0> @ imm = #0x1e40
+   35d90: 4820         	ldr	r0, [pc, #0x80]         @ 0x35e14 <_binary_viwood_patches_research_bootloader_lk_b_img_start+0x35e14>
+   35d92: 4921         	ldr	r1, [pc, #0x84]         @ 0x35e18 <_binary_viwood_patches_research_bootloader_lk_b_img_start+0x35e18>
+   35d94: 4478         	add	r0, pc
+   35d96: 4479         	add	r1, pc
+   35d98: f01a fef0    	bl	0x50b7c <_binary_viwood_patches_research_bootloader_lk_b_img_start+0x50b7c> @ imm = #0x1ade0
+   35d9c: bb58         	cbnz	r0, 0x35df6 <_binary_viwood_patches_research_bootloader_lk_b_img_start+0x35df6> @ imm = #0x56
+   35d9e: f04f 30ff    	mov.w	r0, #0xffffffff
+   35da2: bd10         	pop	{r4, pc}
+   35da4: 4c1d         	ldr	r4, [pc, #0x74]         @ 0x35e1c <_binary_viwood_patches_research_bootloader_lk_b_img_start+0x35e1c>
+   35da6: 447c         	add	r4, pc
+   35da8: 4620         	mov	r0, r4
+   35daa: f01a fc59    	bl	0x50660 <_binary_viwood_patches_research_bootloader_lk_b_img_start+0x50660> @ imm = #0x1a8b2
+   35dae: b920         	cbnz	r0, 0x35dba <_binary_viwood_patches_research_bootloader_lk_b_img_start+0x35dba> @ imm = #0x8
+   35db0: 4620         	mov	r0, r4
+   35db2: f01b fe8f    	bl	0x51ad4 <_binary_viwood_patches_research_bootloader_lk_b_img_start+0x51ad4> @ imm = #0x1bd1e
+   35db6: 2800         	cmp	r0, #0x0
+   35db8: d1e6         	bne	0x35d88 <_binary_viwood_patches_research_bootloader_lk_b_img_start+0x35d88> @ imm = #-0x34
+   35dba: 4c19         	ldr	r4, [pc, #0x64]         @ 0x35e20 <_binary_viwood_patches_research_bootloader_lk_b_img_start+0x35e20>
+   35dbc: 447c         	add	r4, pc
+   35dbe: 4620         	mov	r0, r4
+   35dc0: f01a fc4e    	bl	0x50660 <_binary_viwood_patches_research_bootloader_lk_b_img_start+0x50660> @ imm = #0x1a89c
+   35dc4: b920         	cbnz	r0, 0x35dd0 <_binary_viwood_patches_research_bootloader_lk_b_img_start+0x35dd0> @ imm = #0x8
+   35dc6: 4620         	mov	r0, r4
+   35dc8: f01b fe84    	bl	0x51ad4 <_binary_viwood_patches_research_bootloader_lk_b_img_start+0x51ad4> @ imm = #0x1bd08
+   35dcc: 2800         	cmp	r0, #0x0
+   35dce: d1db         	bne	0x35d88 <_binary_viwood_patches_research_bootloader_lk_b_img_start+0x35d88> @ imm = #-0x4a
+   35dd0: 4c14         	ldr	r4, [pc, #0x50]         @ 0x35e24 <_binary_viwood_patches_research_bootloader_lk_b_img_start+0x35e24>
+   35dd2: 447c         	add	r4, pc
+   35dd4: 4620         	mov	r0, r4
+   35dd6: f01a fc43    	bl	0x50660 <_binary_viwood_patches_research_bootloader_lk_b_img_start+0x50660> @ imm = #0x1a886
+   35dda: b920         	cbnz	r0, 0x35de6 <_binary_viwood_patches_research_bootloader_lk_b_img_start+0x35de6> @ imm = #0x8
+   35ddc: 4620         	mov	r0, r4
+   35dde: f01b fe79    	bl	0x51ad4 <_binary_viwood_patches_research_bootloader_lk_b_img_start+0x51ad4> @ imm = #0x1bcf2
+   35de2: 2800         	cmp	r0, #0x0
+   35de4: d1d0         	bne	0x35d88 <_binary_viwood_patches_research_bootloader_lk_b_img_start+0x35d88> @ imm = #-0x60
+   35de6: 4810         	ldr	r0, [pc, #0x40]         @ 0x35e28 <_binary_viwood_patches_research_bootloader_lk_b_img_start+0x35e28>
+   35de8: 4910         	ldr	r1, [pc, #0x40]         @ 0x35e2c <_binary_viwood_patches_research_bootloader_lk_b_img_start+0x35e2c>
+   35dea: 4478         	add	r0, pc
+   35dec: 4479         	add	r1, pc
+   35dee: f01a fec5    	bl	0x50b7c <_binary_viwood_patches_research_bootloader_lk_b_img_start+0x50b7c> @ imm = #0x1ad8a
+   35df2: b900         	cbnz	r0, 0x35df6 <_binary_viwood_patches_research_bootloader_lk_b_img_start+0x35df6> @ imm = #0x0
+   35df4: bd10         	pop	{r4, pc}
+   35df6: 480e         	ldr	r0, [pc, #0x38]         @ 0x35e30 <_binary_viwood_patches_research_bootloader_lk_b_img_start+0x35e30>
+   35df8: 4478         	add	r0, pc
+   35dfa: f001 fee9    	bl	0x37bd0 <_binary_viwood_patches_research_bootloader_lk_b_img_start+0x37bd0> @ imm = #0x1dd2
+   35dfe: f04f 30ff    	mov.w	r0, #0xffffffff
+   35e02: bd10         	pop	{r4, pc}

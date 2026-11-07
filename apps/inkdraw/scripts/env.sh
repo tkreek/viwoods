@@ -1,10 +1,12 @@
-# Shared tool locations (tools were set up for viwood-patches; see its HANDOFF.md).
-TOOLS=${VIWOODS_TOOLS:-$HOME/Work/viwoods-reader/tools}
+# Shared tools and private signing key live outside the source tree.
+MONOREPO=$(git -C "$REPO" rev-parse --show-toplevel)
+READER_DATA=${VIWOODS_RE:-$MONOREPO/local/reader}
+TOOLS=${VIWOODS_TOOLS:-$READER_DATA/tools}
 BT=$(echo "$TOOLS"/build-tools/*/)
 ANDROID_JAR=$(echo "$TOOLS"/platforms/android-33*/android.jar)
 APKTOOL="$TOOLS/apktool_3.0.3.jar"
 APKTOOL_FRAMEWORK="$TOOLS/apktool-framework"
-KEYSTORE=${KEYSTORE:-$HOME/Work/viwoods-reader/keys/readlab.jks}
+KEYSTORE=${KEYSTORE:-$READER_DATA/keys/readlab.jks}
 KEYPASS=${KEYPASS:-readlab}
 SERIAL=${SERIAL:-TZ240901YMX00166}
 

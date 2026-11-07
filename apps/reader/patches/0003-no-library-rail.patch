@@ -1,0 +1,27 @@
+diff -ru a/res/layout/book_activity_book.xml b/res/layout/book_activity_book.xml
+--- a/res/layout/book_activity_book.xml	2026-11-07 10:16:27.028100140 -0800
++++ b/res/layout/book_activity_book.xml	2026-11-07 10:16:27.029073392 -0800
+@@ -19,8 +19,8 @@
+         </FrameLayout>
+         <View android:id="@id/vLine" android:background="@color/base_color_000000" android:layout_width="match_parent" android:layout_height="1.0dp" app:layout_constraintTop_toBottomOf="@id/bookshelfRg" />
+         <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="match_parent">
+-            <androidx.recyclerview.widget.RecyclerView android:orientation="vertical" android:id="@id/bookshelf_navigate_left" android:layout_width="@dimen/gwm_dp_48" android:layout_height="wrap_content" android:overScrollMode="never" app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
+-            <View android:id="@id/bookshelf_left_splitter" android:background="@color/base_color_000000" android:layout_width="1.0dp" android:layout_height="match_parent" />
++            <androidx.recyclerview.widget.RecyclerView android:orientation="vertical" android:id="@id/bookshelf_navigate_left" android:visibility="gone" android:layout_width="@dimen/gwm_dp_48" android:layout_height="wrap_content" android:overScrollMode="never" app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
++            <View android:id="@id/bookshelf_left_splitter" android:visibility="gone" android:background="@color/base_color_000000" android:layout_width="1.0dp" android:layout_height="match_parent" />
+             <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent">
+                 <FrameLayout android:id="@id/fragmentLay" android:layout_width="match_parent" android:layout_height="match_parent" />
+                 <androidx.recyclerview.widget.RecyclerView android:id="@id/bookshelf_classify_list" android:background="@drawable/bookshelf_check_background" android:padding="@dimen/gwm_dp_1" android:visibility="gone" android:scrollbars="none" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="@dimen/gwm_dp_48" android:minWidth="@dimen/gwm_dp_180" android:overScrollMode="never" app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
+diff -ru a/smali_classes3/com/wisky/modulebookshelf/activity/BookShelfActivity.smali b/smali_classes3/com/wisky/modulebookshelf/activity/BookShelfActivity.smali
+--- a/smali_classes3/com/wisky/modulebookshelf/activity/BookShelfActivity.smali	2026-11-07 10:16:27.027897798 -0800
++++ b/smali_classes3/com/wisky/modulebookshelf/activity/BookShelfActivity.smali	2026-11-07 10:16:27.028919510 -0800
+@@ -3840,6 +3840,9 @@
+ .method private final resetNavigateVisibility(Z)V
+     .locals 4
+ 
++    # ReadLab: the left rail is never shown
++    const/4 p1, 0x0
++
+     invoke-virtual {p0}, Lcom/wisky/modulebookshelf/activity/BookShelfActivity;->getMBinding()Landroidx/databinding/ViewDataBinding;
+ 
+     move-result-object v0

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Step 1 spike: build the ink SDK's own sample app (no Gradle; AGP's aapt2 has no aarch64 build).
 set -euo pipefail
-REPO=$(cd "$(dirname "$0")/.." && pwd)
+REPO=$(cd "$(dirname "$0")/.." && pwd -P)
 source "$REPO/scripts/env.sh"
 SDK=$REPO/deps/vw-ink-sdk
 [[ -d $SDK ]] || "$REPO/scripts/fetch-deps.sh"

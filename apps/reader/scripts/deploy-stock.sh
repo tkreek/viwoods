@@ -4,7 +4,7 @@
 # happens, so there is no signature check. NOT persistent: a reboot restores stock.
 # Undo without rebooting: scripts/undeploy-stock.sh
 set -euo pipefail
-REPO=$(cd "$(dirname "$0")/.." && pwd)
+REPO=$(cd "$(dirname "$0")/.." && pwd -P)
 SERIAL=${SERIAL:-TZ240901YMX00166}
 APK=/product/app/Wread_SE03_2.10.12.53_20260905_21-41-28/Wread_SE03_2.10.12.53_20260905_21-41-28.apk
 SRC=/data/local/readlab/wread-patched.apk

@@ -148,6 +148,11 @@ final class InkOverlay extends View implements ViwoodsBitmapProvider, ViwoodsInk
         }
     }
 
+    /** True while the native fast-ink path owns pen strokes on the canvas (freedraw). */
+    boolean drawsPen() {
+        return running;
+    }
+
     // ---- touch routing ----
 
     @Override

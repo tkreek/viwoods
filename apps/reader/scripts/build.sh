@@ -16,8 +16,9 @@ for a in "$@"; do
   esac
 done
 
-REPO=$(cd "$(dirname "$0")/.." && pwd)
-RE=${VIWOODS_RE:-$HOME/Work/viwoods-reader}
+REPO=$(cd "$(dirname "$0")/.." && pwd -P)
+MONOREPO=$(git -C "$REPO" rev-parse --show-toplevel)
+RE=${VIWOODS_RE:-$MONOREPO/local/reader}
 BT=$(echo "$RE"/tools/build-tools/*/)
 OUT=$REPO/build
 WORK=$OUT/work

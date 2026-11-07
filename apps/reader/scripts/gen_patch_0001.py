@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """Regenerate patches/0001-highlighting.patch from the decoded stock tree.
 
-Usage: gen_patch_0001.py  (reads ~/Work/viwoods-reader/analysis/apktool)
+Usage: gen_patch_0001.py  (reads local/reader/analysis/apktool, or VIWOODS_RE)
 """
 import os
 import pathlib
+from paths import READER_DATA
 import shutil
 import subprocess
 import tempfile
 
-RE = pathlib.Path(os.environ.get("VIWOODS_RE", pathlib.Path.home() / "Work/viwoods-reader")) / "analysis/apktool"
+RE = READER_DATA / "analysis/apktool"
 OUT = pathlib.Path(__file__).resolve().parent.parent / "patches/0001-highlighting.patch"
 
 FILES = [

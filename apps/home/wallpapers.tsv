@@ -1,0 +1,9 @@
+# Ink Home wallpapers, in cycle order (long-press the clock for the next one).
+# Pixel art from simoz's Omarchy themes (MIT): github.com/simoz/omarchy-{1800,outpost,haven}-theme
+# Each line: name  url(pinned commit)  sha256  crop: x-centre  top  height (fractions of the source)
+# The crop is a 3:4 window placed so the subject sits above Ink Home's panel.
+london-thames	https://raw.githubusercontent.com/simoz/omarchy-1800-theme/2f5da407e0bae20b514b547a32ce021d4dc2ca43/backgrounds/02-london-thames.webp	1e71dab05f185bf03d07e5e2c2378b978f7fcbc23373ca95db4c714c566cf71e	0.62	0.18	0.80
+new-york	https://raw.githubusercontent.com/simoz/omarchy-1800-theme/2f5da407e0bae20b514b547a32ce021d4dc2ca43/backgrounds/08-new-york.webp	f3e73eff766aa76d4c5246789c1d502aa7658999087d83c9c8c45b9930c0d074	0.45	0.15	0.80
+steam-station	https://raw.githubusercontent.com/simoz/omarchy-1800-theme/2f5da407e0bae20b514b547a32ce021d4dc2ca43/backgrounds/10-steam-station.webp	556ac7db4816841d87efc456c0dcd420047bc343d594590441dd670671b051bb	0.62	0.20	0.75
+alpine	https://raw.githubusercontent.com/simoz/omarchy-outpost-theme/8829f42d8859578f58327d6ff0b785d240b381ea/backgrounds/09-alpine.webp	c01709a8f694ff6ac7dd5cbdb197ee4446e54985023ab4d525a3b3c466ed9be6	0.35	0.35	0.65
+orchard-stop	https://raw.githubusercontent.com/simoz/omarchy-haven-theme/1a884dcb02097757c698cc4252432cdcab6d2fe8/backgrounds/09-orchard-stop.webp	dd6b992242616facd849637f6cb551a5771f8162f8207e8016854a4f20d85d8e	0.66	0.33	0.65

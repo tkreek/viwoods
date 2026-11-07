@@ -1,0 +1,95 @@
+diff -ru a/res/layout/bookshelf_item_bookshelf.xml b/res/layout/bookshelf_item_bookshelf.xml
+--- a/res/layout/bookshelf_item_bookshelf.xml	2026-11-07 10:20:33.693703935 -0800
++++ b/res/layout/bookshelf_item_bookshelf.xml	2026-11-07 10:20:33.694296089 -0800
+@@ -11,7 +11,7 @@
+     <FrameLayout android:id="@id/progress_layout" android:background="@color/base_color_ffffff" android:visibility="gone" android:layout_width="0.0dp" android:layout_height="wrap_content" android:paddingVertical="@dimen/gwm_dp_2" app:layout_constraintBottom_toBottomOf="@id/imgThumb" app:layout_constraintLeft_toLeftOf="@id/imgThumb" app:layout_constraintRight_toRightOf="@id/imgThumb">
+         <ProgressBar android:id="@id/file_progress" android:layout_width="match_parent" android:layout_height="@dimen/gwm_dp_3" android:max="100" android:progress="50" android:secondaryProgress="50" android:progressDrawable="@drawable/bookshelf_progress_drawable" style="@android:style/Widget.ProgressBar.Horizontal" />
+     </FrameLayout>
+-    <TextView android:textSize="@dimen/gwm_sp_14" android:textColor="@color/base_color_000000" android:ellipsize="end" android:id="@id/titleTV" android:paddingTop="@dimen/gwm_dp_10" android:layout_width="0.0dp" android:layout_height="@dimen/gwm_dp_48" android:maxLines="1" app:layout_constraintEnd_toEndOf="@id/imgThumb" app:layout_constraintStart_toStartOf="@id/imgThumb" app:layout_constraintTop_toBottomOf="@id/imgThumb" />
++    <TextView android:textSize="@dimen/gwm_sp_14" android:textColor="@color/base_color_000000" android:ellipsize="end" android:id="@id/titleTV" android:paddingTop="@dimen/gwm_dp_6" android:layout_width="0.0dp" android:layout_height="@dimen/gwm_dp_48" android:maxLines="2" app:layout_constraintEnd_toEndOf="@id/imgThumb" app:layout_constraintStart_toStartOf="@id/imgThumb" app:layout_constraintTop_toBottomOf="@id/imgThumb" />
+     <ImageView android:id="@id/syncState" android:visibility="gone" android:layout_width="@dimen/gwm_dp_24" android:layout_height="@dimen/gwm_dp_24" android:layout_marginBottom="@dimen/gwm_dp_1" android:src="@drawable/bookshelf_icon_async_cancel" android:layout_marginEnd="@dimen/gwm_dp_1" app:layout_constraintBottom_toTopOf="@id/progress_layout" app:layout_constraintEnd_toEndOf="@id/imgThumb" />
+     <ImageView android:id="@id/bookCheckBox" android:visibility="gone" android:layout_width="@dimen/gwm_dp_24" android:layout_height="@dimen/gwm_dp_24" android:src="@drawable/bookshelf_background_check_4" app:layout_constraintBottom_toBottomOf="@id/imgThumb" app:layout_constraintEnd_toEndOf="@id/imgThumb" />
+ </androidx.constraintlayout.widget.ConstraintLayout>
+diff -ru a/smali_classes3/com/wisky/modulebookshelf/adapter/BookShelfAdapter$2.smali b/smali_classes3/com/wisky/modulebookshelf/adapter/BookShelfAdapter$2.smali
+--- a/smali_classes3/com/wisky/modulebookshelf/adapter/BookShelfAdapter$2.smali	2026-11-07 10:20:33.693623097 -0800
++++ b/smali_classes3/com/wisky/modulebookshelf/adapter/BookShelfAdapter$2.smali	2026-11-07 10:20:33.694248045 -0800
+@@ -391,6 +391,13 @@
+ 
+     move-result-object v6
+ 
++    # ReadLab: the book's own title
++    iget-object v8, v3, Lcom/wisky/libbase/bean/FileInfo;->filePath:Ljava/lang/String;
++
++    invoke-static {v6, v8}, Lcom/wisky/modulebookshelf/adapter/ReadLabTitles;->title(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
++
++    move-result-object v6
++
+     const/16 v8, 0x28
+ 
+     invoke-static {v6, v8}, Lcom/wisky/libbase/utils/TextUtil;->subTextString2(Ljava/lang/String;I)Ljava/lang/String;
+diff -ru a/smali_classes3/com/wisky/modulebookshelf/adapter/BookshelfCoverBinder.smali b/smali_classes3/com/wisky/modulebookshelf/adapter/BookshelfCoverBinder.smali
+--- a/smali_classes3/com/wisky/modulebookshelf/adapter/BookshelfCoverBinder.smali	2026-11-07 10:20:33.693546177 -0800
++++ b/smali_classes3/com/wisky/modulebookshelf/adapter/BookshelfCoverBinder.smali	2026-11-07 10:20:33.694182208 -0800
+@@ -891,6 +891,21 @@
+ .end method
+ 
+ .method public final resolveTitle(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
++    .locals 1
++
++    # ReadLab: the book's own title; args are (fileName, filePath, remotePath)
++    invoke-virtual {p0, p1, p2, p3}, Lcom/wisky/modulebookshelf/adapter/BookshelfCoverBinder;->resolveTitle$stock(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
++
++    move-result-object v0
++
++    invoke-static {v0, p2}, Lcom/wisky/modulebookshelf/adapter/ReadLabTitles;->title(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
++
++    move-result-object v0
++
++    return-object v0
++.end method
++
++.method public final resolveTitle$stock(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+     .locals 3
+ 
+     const/4 p0, 0x3
+diff -ru a/smali_classes3/com/wisky/modulebookshelf/adapter/BookShelfNotesAdapter$1.smali b/smali_classes3/com/wisky/modulebookshelf/adapter/BookShelfNotesAdapter$1.smali
+--- a/smali_classes3/com/wisky/modulebookshelf/adapter/BookShelfNotesAdapter$1.smali	2026-11-07 10:20:33.693756896 -0800
++++ b/smali_classes3/com/wisky/modulebookshelf/adapter/BookShelfNotesAdapter$1.smali	2026-11-07 10:20:33.694335049 -0800
+@@ -279,6 +279,18 @@
+     move-object v3, v2
+ 
+     :goto_2
++    # ReadLab: the book's own title
++    if-eqz p3, :readlab_no_info
++
++    invoke-virtual {p3}, Lcom/wisky/libbookshelf/bean/NotesFileInfo;->getFilePath()Ljava/lang/String;
++
++    move-result-object v5
++
++    invoke-static {v3, v5}, Lcom/wisky/modulebookshelf/adapter/ReadLabTitles;->title(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
++
++    move-result-object v3
++
++    :readlab_no_info
+     invoke-virtual {p1}, Lcom/wisky/modulebookshelf/adapter/BookShelfNotesAdapter$ItemVH;->getBookshelfBinding()Lcom/wisky/modulebookshelf/databinding/BookshelfNotesItemBookshelfBinding;
+ 
+     move-result-object v4
+diff -ru a/smali_classes3/com/wisky/modulebookshelf/adapter/BookShelfNotesAdapter$2.smali b/smali_classes3/com/wisky/modulebookshelf/adapter/BookShelfNotesAdapter$2.smali
+--- a/smali_classes3/com/wisky/modulebookshelf/adapter/BookShelfNotesAdapter$2.smali	2026-11-07 10:20:33.693815023 -0800
++++ b/smali_classes3/com/wisky/modulebookshelf/adapter/BookShelfNotesAdapter$2.smali	2026-11-07 10:20:33.694373843 -0800
+@@ -264,6 +264,15 @@
+     move-result-object v2
+ 
+     :cond_2
++    # ReadLab: the book's own title
++    invoke-virtual {p3}, Lcom/wisky/libbookshelf/bean/NotesFileInfo;->getFilePath()Ljava/lang/String;
++
++    move-result-object v3
++
++    invoke-static {v2, v3}, Lcom/wisky/modulebookshelf/adapter/ReadLabTitles;->title(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
++
++    move-result-object v2
++
+     invoke-virtual {p1}, Lcom/wisky/modulebookshelf/adapter/BookShelfNotesAdapter$ItemListVH;->getBookshelfBinding()Lcom/wisky/modulebookshelf/databinding/BookshelfNotesBookshelfListBinding;
+ 
+     move-result-object v0

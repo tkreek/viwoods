@@ -1,5 +1,41 @@
 # Viwoods Wread highlighting handoff
 
+> Historical development notes. The tablet has since been restored and the reader
+> patch now survives reboot through Magisk. See the monorepo's
+> [current device state](../../docs/DEVICE_STATE.md) for the authoritative status.
+> The intermediate states below are retained as provenance.
+
+## Latest device state — bootloader unlocked, 2026-11-06
+
+The user authorized refreshing/replacing the backup and performing the
+bootloader unlock, including its factory reset. This is now complete.
+
+- Fastboot confirmed `unlocked: yes`; Android confirms
+  `ro.boot.flash.locked=0`, verified boot `orange`, vbmeta state `unlocked`.
+- Android completed boot (`sys.boot_completed=1`, bootanimation stopped) and
+  reached `com.wisky.modulebootguide.activity.BootGuideActivity`.
+- The factory reset removed user apps and data. Earlier deployment/configuration
+  descriptions below are historical; they have **not** been restored yet.
+- Replacement backup: `/home/tkreek/Work/viwoods-reader/backups/pre-unlock-current/`.
+  Its ~5.7 GiB `data.tar.gz` contains 31,664 verified entries, including notes,
+  reader data, shared files and installed APKs. Stock boot/security partition
+  copies were checked against device hashes. See `VERIFIED.txt`, `SHA256SUMS`,
+  `unlock-log.txt`, and `post-unlock-state.txt`. The previous reader-only backups
+  were removed after this replacement passed verification.
+- The backup omitted four live Unix sockets. SELinux labels were not preserved;
+  restore ownership and run restorecon when restoring app data. Keystore-bound
+  credentials may require signing in again. Do not blindly restore old Android
+  system/security state over the freshly initialized system.
+- Factory `su 0` still works. The reset cleared the vendor ADB unlock property;
+  its saved value was reapplied. USB debugging access is available again.
+- No Magisk, boot-image patch, or persistent reader hook has been installed.
+  Unlocking alone does not restore or persist the highlighting changes.
+- Actual firmware unlock details and the endian quirk in `get_unlock_ability`
+  are recorded in `research/bootloader/README.md`.
+
+The remaining work, if requested, is restoring user content/apps and configuring
+reader persistence on the now-unlocked device.
+
 ## Goal and current stopping point
 
 Improve the stock reader's highlighting: preserve the selection start across multiple lines; keep highlighting enabled for successive passages; commit on pen-up with undo; make existing highlights easier to select, adjust, and delete.
@@ -201,7 +237,7 @@ User feedback on the stock behaviour: gaps between highlighted words; wants auto
 - User feedback: resize handles stayed visible after lifting the pen; the reader should open in highlight mode, not write mode.
 - Handles: `maybeAutoSave` runs inside `showHideTextSelectors` -> `hideTextSelectors(false)`, where `hideTextSelectors(true)` is a no-op (anchor not yet visible) and the handles are re-shown afterwards. The save is now posted to the main looper, so `onMarkText()` plus `hideTextSelectors(true)` run after the show sequence. Only some saves worked before because of this ordering.
 - Default tool: new hook in `ReaderMainActivityEx.prepareForLoadBook` -> `ReadLabDefaults.selectHighlightTool` checks `rbSelectByPen` before the activity reads it, so books open with `SelectTextType.PEN`.
-- `scripts/gen_patch_0001.py` regenerates the patch from the decoded tree; edit it rather than the `.patch` file.
+- `scripts/gen_patch_0001.py`, `gen_patch_0002.py` (library titles) and `gen_patch_0003.py` (no library rail) regenerate the patches from the decoded tree; edit them rather than the `.patch` files.
 - Helpers must not access private members across inner classes: javac 11 emits nestmate access, and dex has none without desugaring.
 - Logging: the vendor build drops `Log.d`/`LOG.d`. Use `Log.w` with tag `ReadLab` for anything that should show in logcat.
 - Verified with simulated stylus input (`adb shell input stylus swipe/tap`): opens in highlight mode; two quick highlights 0.3 s apart both saved, no handles or popup; a pen tap on a highlight opens its menu (with delete), which still shows the handles for resizing.

@@ -1,0 +1,6 @@
+id=inkreader
+name=Ink Reader highlighting
+version=1.0
+versionCode=1
+author=Local Viwoods customization
+description=Restores the patched Wread after Android has checked the stock vendor signature.

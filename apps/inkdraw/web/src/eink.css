@@ -128,3 +128,7 @@
   background: #fff;
   padding: 0.3rem 0.6rem;
 }
+
+/* Properties panel (stroke, background, width, opacity, layers) hidden by the pen side button. */
+/* visibility, not display: the panel keeps its size, so Excalidraw's slider labels stay placed. */
+.ink-hide-props .App-menu__left { visibility: hidden !important; pointer-events: none !important; }

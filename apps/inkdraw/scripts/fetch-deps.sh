@@ -2,7 +2,7 @@
 # Fetch third-party code at pinned versions into deps/ (not committed).
 # vw_ink_sdk_unofficial has no license file, so it is fetched, never vendored.
 set -euo pipefail
-REPO=$(cd "$(dirname "$0")/.." && pwd)
+REPO=$(cd "$(dirname "$0")/.." && pwd -P)
 INK_URL=https://github.com/jdkruzr/vw_ink_sdk_unofficial
 INK_REV=f6060bde8e3cd6f090e1df760733ecd5a843f5cc
 mkdir -p "$REPO/deps"
