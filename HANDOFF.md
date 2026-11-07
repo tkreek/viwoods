@@ -261,3 +261,9 @@ At the user's request, removed for user 0 with app data kept (`pm uninstall -k -
 The Wread Lab test clone (`com.wisky.readlab`) was fully uninstalled; rebuild it with `scripts/build.sh` if it's needed for experiments again.
 
 Reboot persistence for the patched reader (investigated 2026-11-06): the bootloader is locked (`ro.boot.flash.locked=1`, verified boot green), so Magisk/boot-image routes would not boot, and unlocking wipes userdata. No init hook runs anything from a writable location. Note `ro.adb.secure` is unset: ADB needs no authorization while the vendor debug unlock is on (over USB), so never enable ADB over TCP. Proposed (awaiting the user): a host-side service that re-runs `scripts/deploy-stock.sh` when the tablet is plugged in.
+
+## Background audit (2026-11-06)
+
+- Battery: negligible app drain since the last charge (all apps < 1 mAh over about 30 h; GMS was the top at 0.09 mAh); no wake locks held; the load average of about 10 comes from MediaTek display/driver kthreads in D state (no CPU).
+- Memory was the constraint: 3.9 GB RAM, about 0.9 GB available, 1.3 GB in swap. Applied (user's choice): `pm disable-user --user 0 com.google.android.apps.wellbeing` (undo: `pm enable com.google.android.apps.wellbeing`), `am force-stop com.wisky.se01` (the vendor launcher, 116 MB; still installed as the home fallback; it may be restarted by the system).
+- Kept: `com.android.launcher3` (MtkLauncher3QuickStep is the recents provider), Play Store, GMS, captureLog (Knowledge base), dict (reader dictionary). Bluetooth left on (user's choice).
