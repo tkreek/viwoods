@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.inkhome"
+    android:versionCode="1" android:versionName="1.0">
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"/>
+    <application android:label="Ink Home" android:allowBackup="false"
+        android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+        <activity android:name="local.inkhome.HomeActivity" android:exported="true"
+            android:launchMode="singleTask" android:stateNotNeeded="true"
+            android:clearTaskOnLaunch="true" android:excludeFromRecents="true"
+            android:resumeWhilePausing="true" android:taskAffinity=""
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|navigation|density">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.HOME"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+        </activity>
+        <activity android:name="local.inkhome.AppsActivity" android:exported="false"
+            android:excludeFromRecents="true"/>
+    </application>
+</manifest>

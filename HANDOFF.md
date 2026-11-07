@@ -237,3 +237,16 @@ User chose to run the patched code as the real `com.wisky.read`, with their exis
 - `scripts/undeploy-stock.sh`: force-stop, umount, verify the stock SHA-256 `be4c9428...`.
 - **Not persistent:** a reboot restores stock. Re-run `scripts/deploy-stock.sh` after each reboot (needs adb debug access and `su`). Making it survive reboots needs a boot-time hook (e.g. Magisk), which has not been authorised. Never put the patched APK where PackageManager scans it at boot: the signature differs from the recorded vendor one.
 - Debug ADB remains enabled (needed for redeploys). The Wread Lab clone is still installed.
+
+## Ink Home: simplified home screen (2026-11-06)
+
+User request: a much simpler home screen, a pretty wallpaper, document names instead of rendered previews, Omarchy theming including the system font. Choices: apps ChatGPT and Obsidian; wallpaper from the Viwoods lock screens; 5 recent notes and 5 recent books.
+
+- Standalone app `home/` (package `local.inkhome`), built by `scripts/build-home.sh` -> `build/inkhome.apk`. Code-only UI (no XML resources); compiled against `tools/platforms/android-33-ext5/android.jar` (platform-33-ext5_r01.zip, SHA-1 verified); d8 with normal desugaring; packaged with apktool (it ships an aapt2 that runs here) plus our zipalign and the same signing key.
+- Theme: Omarchy **Solitude** (`/usr/share/omarchy/themes/solitude/colors.toml`), font **iA Writer Mono S** (OFL, `/usr/share/fonts/ttf-ia-writer`, the user's Omarchy monospace font), bundled as assets at build time. Android has no supported way to change the system font for vendor apps without modifying `/system`, so the font applies to Ink Home only.
+- Wallpaper: a Viwoods lock-screen illustration extracted from the settings APK (`~/Work/viwoods-launcher/original/com.wisky.setting.se01.apk`, `res/Ws.png`: misty mountains). Others: `res/o0.png` (tree and lake), `res/sc.png` ("A memory..." with mountains), `res/V6.png` (clock bridge), `res/hl1.png` (flower), `res/xc.png` (whale), `res/U42.png` (golfer). Switch with `WALLPAPER=res/o0.png scripts/build-home.sh`. Vendor art and the font are gitignored, not committed.
+- Data sources (the same as the vendor launcher `com.wisky.se01`, decompiled in `~/Work/viwoods-launcher/analysis`):
+  - Notes: `content://com.wisky.libnotewriter.contentprovider.FileInfoProvider/file_info`, `fileType=20`, sorted by `lastModifiedTime DESC`, skipping `fileState & 4` (deleted). Opened with `com.wisky.notewriter/com.wisky.modulenotetaking.NoteTakingActivity` + extra `EXTRA_NAME_NOTE_ID`, on top of `SidebarNoteManagerActivity`; locked notes (`fileState & 2`) go through `...encrypt.UnlockNoteActivity`.
+  - Books: `content://com.wisky.ReadContentProvider/query`, sorted by `upDataTime`; opened with `ReadEpubMainActivity` / `ReadMainActivity` + `filePath`, `fileId`, `fileName`, on top of `BookShelfActivity`.
+- Set as default: `adb shell cmd package set-home-activity local.inkhome/.HomeActivity`. Revert: `adb shell cmd package set-home-activity com.wisky.se01/com.wisky.modulerlauncher.LauncherMainActivity` (or Settings > Apps > Default apps > Home app). The vendor launcher is untouched.
+- Verified: home renders; tapping a note opens NoteTakingActivity; tapping a book opens the patched reader (log `ReadLab: defaulting to highlight tool` on a real book); the Home key returns to Ink Home.

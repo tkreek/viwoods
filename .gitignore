@@ -15,3 +15,5 @@ analysis/
 tools/
 build/
 dist/
+*.png
+*.ttf
