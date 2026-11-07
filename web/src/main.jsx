@@ -3,27 +3,19 @@ import { createRoot } from "react-dom/client";
 import {
   CaptureUpdateAction,
   Excalidraw,
+  getSceneVersion,
   restoreElements,
   serializeAsJSON,
   viewportCoordsToSceneCoords,
 } from "@excalidraw/excalidraw";
 import "@excalidraw/excalidraw/index.css";
 import "./eink.css";
+import { displayName, newDrawingName, parseDrawing, serializeDrawing } from "./obsidian.js";
 
 // window.Android is injected by the native app (Bridge.java). In a desktop browser it is
 // absent and the scene is kept in localStorage instead, which is handy for development.
 const native = window.Android;
 const SAVE_DELAY_MS = 800;
-
-function loadScene() {
-  try {
-    const json = native ? native.load() : localStorage.getItem("scene");
-    return json ? JSON.parse(json) : null;
-  } catch (e) {
-    console.warn("could not load scene", e);
-    return null;
-  }
-}
 
 // ---- fast ink (native overlay draws pen strokes; we turn them into freedraw elements) ----
 
@@ -241,9 +233,12 @@ function commitStroke(api, points) {
   });
 }
 
-function App() {
+// ---- drawings: one Excalidraw editor per file in the Obsidian vault ----
+
+function Editor({ file, onSaved, onChangeFile }) {
+  // file: { name, parsed (null for a brand-new file) }
   const initial = useMemo(() => {
-    const scene = loadScene();
+    const scene = file.parsed?.scene;
     return {
       elements: scene?.elements ?? [],
       files: scene?.files ?? {},
@@ -254,15 +249,17 @@ function App() {
         currentItemBackgroundColor: "transparent",
         viewBackgroundColor: "#ffffff",
         theme: "light",
+        collaborators: new Map(),
       },
       scrollToContent: true,
     };
-  }, []);
+  }, [file]);
 
   const api = useRef(null);
   const timer = useRef(null);
+  const savedVersion = useRef(getSceneVersion(initial.elements));
+  const nameRef = useRef(file.name);
   const [ready, setReady] = useState(false);
-
   const last = useRef({ pen: null, width: null, view: "", rects: "" });
   const rectTimer = useRef(null);
 
@@ -294,35 +291,75 @@ function App() {
     }, 150);
   }, []);
 
-  const save = useCallback((elements, appState, files) => {
+  // Write now if the drawing changed since the last save (also used before switching files).
+  const flush = useCallback(() => {
+    clearTimeout(timer.current);
+    const a = api.current;
+    if (!a) return;
+    const elements = a.getSceneElementsIncludingDeleted();
+    const version = getSceneVersion(elements);
+    if (version === savedVersion.current) return;
+    // Never write an empty scene over a drawing that had content. (Deleting everything by hand
+    // still leaves deleted elements in the scene; an empty one means the editor was torn down.)
+    if (elements.length === 0 && initial.elements.length > 0) {
+      console.warn("refusing to save an empty scene over " + nameRef.current);
+      return;
+    }
+    const json = serializeAsJSON(elements, a.getAppState(), a.getFiles(), "local");
+    const text = serializeDrawing(nameRef.current, json, elements, file.parsed);
+    if (!native) {
+      localStorage.setItem("scene:" + nameRef.current, text);
+      savedVersion.current = version;
+      return;
+    }
+    const written = native.writeDrawing(nameRef.current, text);
+    if (!written) {
+      console.warn("save failed for " + nameRef.current);
+      return;
+    }
+    savedVersion.current = version;
+    if (written !== nameRef.current) {
+      // The file changed on disk (sync from another device): we saved a conflict copy.
+      nameRef.current = written;
+      onChangeFile(written);
+    }
+    onSaved();
+  }, [file, initial, onSaved, onChangeFile]);
+
+  const onChange = useCallback((elements, appState) => {
     if (appState.contextMenu && !contextMenuAllowed()) {
       setTimeout(() => api.current?.updateScene({ appState: { contextMenu: null } }), 0);
     }
     syncNative(elements, appState);
+    if (getSceneVersion(elements) === savedVersion.current) return;  // opening is not an edit
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => {
-      const json = serializeAsJSON(elements, appState, files, "local");
-      if (native) native.save(json);
-      else localStorage.setItem("scene", json);
-    }, SAVE_DELAY_MS);
-  }, []);
+    timer.current = setTimeout(flush, SAVE_DELAY_MS);
+  }, [syncNative, flush]);
 
   useEffect(() => {
     if (!ready) return;
     window.inkBridge = {
       api: api.current,
-      // Called by the app when the handwriting keyboard closes: commit the text being edited.
+      flush,
       openContextMenu,
+      // Called by the app when the handwriting keyboard closes: commit the text being edited.
       finishText: () => {
         if (editingText()) document.activeElement.blur();
       },
       commitStroke: (points) => commitStroke(api.current, points),
     };
-    window.addEventListener("resize", () =>
-      syncNative(api.current.getSceneElements(), api.current.getAppState()),
-    );
+    const onResize = () => syncNative(api.current.getSceneElements(), api.current.getAppState());
+    window.addEventListener("resize", onResize);
+    const onHide = () => document.visibilityState === "hidden" && flush();
+    document.addEventListener("visibilitychange", onHide);
     if (native) native.ready();
-  }, [ready]);
+    // No save here: by the time this cleanup runs Excalidraw has already cleared its scene.
+    // Switching drawings saves first (App.open/createNew call inkBridge.flush()).
+    return () => {
+      window.removeEventListener("resize", onResize);
+      document.removeEventListener("visibilitychange", onHide);
+    };
+  }, [ready, flush, syncNative]);
 
   return (
     <Excalidraw
@@ -331,13 +368,207 @@ function App() {
         setReady(true);
       }}
       initialData={initial}
-      onChange={save}
+      onChange={onChange}
       theme="light"
       handleKeyboardGlobally={false}
       UIOptions={{
         canvasActions: { toggleTheme: false, changeViewBackgroundColor: false },
       }}
     />
+  );
+}
+
+let openPicker = () => {};
+
+function DrawingsButton({ name }) {
+  return (
+    <button className="ink-drawings-button" onClick={() => openPicker()}>
+      {displayName(name)} ▾
+    </button>
+  );
+}
+
+function Picker({ current, onOpen, onNew, onClose, onChangeFolder }) {
+  const drawings = useMemo(() => (native ? JSON.parse(native.listDrawings()) : []), []);
+  return (
+    <div className="ink-picker" onClick={onClose}>
+      <div className="ink-picker-panel" onClick={(e) => e.stopPropagation()}>
+        <div className="ink-picker-title">drawings</div>
+        <div className="ink-picker-folder">
+          <span>{native ? native.folder() : "browser storage"}</span>
+          {native && <button onClick={onChangeFolder}>change folder</button>}
+        </div>
+        <button className="ink-picker-item ink-picker-new" onClick={onNew}>+ new drawing</button>
+        {drawings.map((d) => (
+          <button
+            key={d.name}
+            className={"ink-picker-item" + (d.name === current ? " current" : "")}
+            onClick={() => onOpen(d.name)}
+          >
+            {displayName(d.name)}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function FolderChooser({ onChosen, onCancel }) {
+  const suggestions = useMemo(() => JSON.parse(native.folderSuggestions()), []);
+  const [view, setView] = useState(() => JSON.parse(native.browse(native.folder() || "")));
+  const go = (path) => setView(JSON.parse(native.browse(path)));
+  const choose = (path) => {
+    if (native.chooseFolder(path)) onChosen();
+    else alert("Can't save drawings in " + path);
+  };
+  const newFolder = () => {
+    const name = prompt("New folder name", "Excalidraw");
+    if (name && native.makeFolder(view.path, name)) go(view.path + "/" + name);
+  };
+  return (
+    <div className="ink-message ink-folders">
+      <h2>Where should drawings be saved?</h2>
+      {suggestions.length > 0 && (
+        <>
+          <p>Found in your Obsidian vaults (drawings are saved in the Obsidian Excalidraw plugin's format):</p>
+          {suggestions.map((s) => (
+            <button key={s.path} className="ink-folder-suggestion" onClick={() => choose(s.path)}>
+              {s.label}
+            </button>
+          ))}
+          <p>Or pick any folder:</p>
+        </>
+      )}
+      <div className="ink-folder-actions">
+        <button onClick={() => choose(view.path)}>use this folder</button>
+        <button onClick={newFolder}>+ new folder here</button>
+        {onCancel && <button onClick={onCancel}>cancel</button>}
+      </div>
+      <div className="ink-browser">
+        <div className="ink-path">{view.path}</div>
+        {view.parent && <button className="ink-folder" onClick={() => go(view.parent)}>‹ up</button>}
+        {view.dirs.map((d) => (
+          <button key={d} className="ink-folder" onClick={() => go(view.path + "/" + d)}>{d} ›</button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  const [access, setAccess] = useState(!native || native.hasVaultAccess());
+  const [file, setFile] = useState(null);
+  const [picker, setPicker] = useState(false);
+  const [error, setError] = useState(null);
+  const [hasFolder, setHasFolder] = useState(!native || !!native.folder());
+  const [choosingFolder, setChoosingFolder] = useState(false);
+
+  const open = useCallback((name) => {
+    window.inkBridge?.flush?.();
+    if (!native) {
+      const text = localStorage.getItem("scene:" + name);
+      setFile({ name, parsed: text ? parseDrawing(name, text) : null, key: name + Date.now() });
+      return;
+    }
+    const text = native.readDrawing(name);
+    if (text == null) {
+      setError("Could not read " + name);
+      return;
+    }
+    try {
+      setFile({ name, parsed: parseDrawing(name, text), key: name + Date.now() });
+      setError(null);
+    } catch (e) {
+      setError(String(e.message || e));
+    }
+  }, []);
+
+  const createNew = useCallback(() => {
+    window.inkBridge?.flush?.();
+    const name = newDrawingName(native ? native.newFileExtension() : "excalidraw.md");
+    setFile({ name, parsed: null, key: name + Date.now() });
+  }, []);
+
+  useEffect(() => {
+    openPicker = () => setPicker(true);
+  }, []);
+
+  // Pick the starting drawing once we can reach the vault.
+  useEffect(() => {
+    if (!access || !hasFolder || file) return;
+    if (!native) {
+      createNew();
+      return;
+    }
+    const last = native.lastDrawing();
+    const list = JSON.parse(native.listDrawings());
+    if (last) open(last);
+    else if (list.length) open(list[0].name);
+    else createNew();
+  }, [access, hasFolder, file, open, createNew]);
+
+  // After granting "All files access" in Settings, we come back here.
+  useEffect(() => {
+    if (access) return;
+    const check = () => native.hasVaultAccess() && setAccess(true);
+    document.addEventListener("visibilitychange", check);
+    const t = setInterval(check, 1500);
+    return () => {
+      document.removeEventListener("visibilitychange", check);
+      clearInterval(t);
+    };
+  }, [access]);
+
+  if (!access) {
+    return (
+      <div className="ink-message">
+        <p>Excalidraw saves drawings as files in a folder you choose, for example your Obsidian vault.</p>
+        <p>Android needs to allow this app "All files access" to reach that folder.</p>
+        <button onClick={() => native.requestVaultAccess()}>allow access</button>
+      </div>
+    );
+  }
+  if (!hasFolder || choosingFolder) {
+    return (
+      <FolderChooser
+        onChosen={() => {
+          setChoosingFolder(false);
+          setHasFolder(true);
+          setFile(null);  // reopen from the new folder
+        }}
+        onCancel={hasFolder ? () => setChoosingFolder(false) : null}
+      />
+    );
+  }
+  if (error) {
+    return (
+      <div className="ink-message">
+        <p>{error}</p>
+        <button onClick={() => { setError(null); setPicker(true); }}>choose another drawing</button>
+        {picker && <Picker current={null} onOpen={(n) => { setPicker(false); open(n); }} onNew={() => { setPicker(false); createNew(); }} onClose={() => setPicker(false)} />}
+      </div>
+    );
+  }
+  if (!file) return null;
+  return (
+    <>
+      <DrawingsButton name={file.name} />
+      <Editor
+        key={file.key}
+        file={file}
+        onSaved={() => {}}
+        onChangeFile={(name) => setFile((f) => ({ ...f, name }))}
+      />
+      {picker && (
+        <Picker
+          current={file.name}
+          onOpen={(n) => { setPicker(false); if (n !== file.name) open(n); }}
+          onNew={() => { setPicker(false); createNew(); }}
+          onClose={() => setPicker(false)}
+          onChangeFolder={() => { window.inkBridge?.flush?.(); setPicker(false); setChoosingFolder(true); }}
+        />
+      )}
+    </>
   );
 }
 

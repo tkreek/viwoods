@@ -14,11 +14,15 @@ import java.nio.file.Files;
 public class Bridge {
     private final File file;
     private final File tmp;
+    private final Context context;
+    private final Vault vault;
     private final InkOverlay ink;
     private final android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
 
     Bridge(Context c, InkOverlay ink) {
         this.ink = ink;
+        this.context = c.getApplicationContext();
+        this.vault = new Vault(c);
         file = new File(c.getFilesDir(), "current.excalidraw");
         tmp = new File(c.getFilesDir(), "current.excalidraw.tmp");
         backupOnOpen(new File(c.getFilesDir(), "backups"));
@@ -48,28 +52,87 @@ public class Bridge {
         }
     }
 
+    // ---- drawings in the Obsidian vault (see Vault) ----
+
     @JavascriptInterface
-    public String load() {
+    public boolean hasVaultAccess() {
+        return vault.hasAccess();
+    }
+
+    /** Opens Android's "All files access" page for this app. */
+    @JavascriptInterface
+    public void requestVaultAccess() {
+        main.post(() -> {
+            android.content.Intent i = new android.content.Intent(
+                    android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                    android.net.Uri.parse("package:" + context.getPackageName()));
+            i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+            context.startActivity(i);
+        });
+    }
+
+    /** The chosen drawings folder, or null. */
+    @JavascriptInterface
+    public String folder() {
+        java.io.File f = vault.folder();
+        return f == null ? null : f.getAbsolutePath();
+    }
+
+    @JavascriptInterface
+    public boolean chooseFolder(String path) {
+        return vault.setFolder(path);
+    }
+
+    /** "excalidraw.md" inside an Obsidian vault (plugin format), otherwise "excalidraw". */
+    @JavascriptInterface
+    public String newFileExtension() {
+        return vault.isObsidian() ? "excalidraw.md" : "excalidraw";
+    }
+
+    @JavascriptInterface
+    public String browse(String path) {
+        return vault.browse(path);
+    }
+
+    @JavascriptInterface
+    public String folderSuggestions() {
+        return vault.suggestions();
+    }
+
+    @JavascriptInterface
+    public boolean makeFolder(String parent, String name) {
+        return vault.makeFolder(parent, name);
+    }
+
+    @JavascriptInterface
+    public String listDrawings() {
+        return vault.list();
+    }
+
+    @JavascriptInterface
+    public String lastDrawing() {
+        return vault.lastOpened();
+    }
+
+    /** File text, or null if it could not be read. */
+    @JavascriptInterface
+    public String readDrawing(String name) {
         try {
-            return file.exists() ? new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8) : null;
-        } catch (IOException e) {
-            Log.w(MainActivity.TAG, "load failed", e);
+            return vault.read(name);
+        } catch (Exception e) {
+            Log.w(MainActivity.TAG, "read " + name + " failed", e);
             return null;
         }
     }
 
-    /** Atomic write: a crash mid-save never leaves a half-written drawing. */
+    /** Name actually written (a conflict copy if the file changed on disk), or "" on failure. */
     @JavascriptInterface
-    public synchronized void save(String json) {
-        try (FileOutputStream out = new FileOutputStream(tmp)) {
-            out.write(json.getBytes(StandardCharsets.UTF_8));
-            out.getFD().sync();
-        } catch (IOException e) {
-            Log.w(MainActivity.TAG, "save failed", e);
-            return;
-        }
-        if (!tmp.renameTo(file)) {
-            Log.w(MainActivity.TAG, "save rename failed");
+    public String writeDrawing(String name, String text) {
+        try {
+            return vault.write(name, text);
+        } catch (Exception e) {
+            Log.w(MainActivity.TAG, "write " + name + " failed", e);
+            return "";
         }
     }
 
