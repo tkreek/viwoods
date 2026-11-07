@@ -33,6 +33,7 @@ public class HomeActivity extends Activity {
     private static final String[][] APPS = {
             {"chatgpt", "com.openai.chatgpt"},
             {"obsidian", "md.obsidian"},
+            {"excalidraw", "local.inkdraw"},
             {"settings", "com.wisky.setting.se01"},
     };
 
