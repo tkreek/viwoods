@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.inkbooks"
+    android:versionCode="1" android:versionName="0.1">
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Ink Home (same signing key) reads the recently opened books. -->
+    <permission android:name="local.inkbooks.permission.READ_RECENT"
+        android:protectionLevel="signature"/>
+    <application android:label="books" android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:hardwareAccelerated="true"
+        android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+        <activity android:name="local.inkbooks.MainActivity" android:exported="true"
+            android:launchMode="singleTask" android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|navigation|density">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+        <provider android:name="local.inkbooks.RecentProvider"
+            android:authorities="local.inkbooks.recent" android:exported="true"
+            android:readPermission="local.inkbooks.permission.READ_RECENT"/>
+    </application>
+</manifest>

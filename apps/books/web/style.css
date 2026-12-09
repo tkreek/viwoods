@@ -1,0 +1,96 @@
+/* E-ink: black on white, no animation, no shadows; hairline rules and type do the work.
+   UI in iA Writer Mono S (as Ink Home); book text in the book's own fonts. */
+@font-face { font-family: ui; src: url(fonts/iAWriterMonoS-Regular.ttf); }
+@font-face { font-family: ui; src: url(fonts/iAWriterMonoS-Italic.ttf); font-style: italic; }
+@font-face { font-family: ui; src: url(fonts/iAWriterMonoS-Bold.ttf); font-weight: bold; }
+
+:root { --ink: #000; --dim: #555; --rule: #000; --paper: #fff; --hl: #bbb; }
+* { box-sizing: border-box; transition: none !important; animation: none !important; }
+html, body { margin: 0; height: 100%; background: var(--paper); color: var(--ink);
+  font: 18px/1.4 ui, monospace; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+h1 { font-size: 28px; font-weight: normal; margin: 0; }
+h2 { font-size: 20px; font-weight: normal; margin: 0 0 12px; }
+button { font: inherit; color: var(--ink); background: var(--paper); border: 1.5px solid var(--ink);
+  border-radius: 0; padding: 8px 16px; }
+button.quiet { border-color: transparent; }
+button.on, .tab.on { background: var(--ink); color: var(--paper); }
+input, textarea { font: inherit; color: var(--ink); background: var(--paper); width: 100%;
+  border: 1.5px solid var(--ink); border-radius: 0; padding: 10px; outline: none; }
+.dim { color: var(--dim); }
+.error { color: var(--ink); font-style: italic; min-height: 1.4em; }
+section { height: 100%; }
+
+/* sign in */
+#signin { max-width: 560px; margin: 0 auto; padding: 120px 32px; }
+#signin label { display: block; margin: 20px 0; color: var(--dim); }
+#signin input { margin-top: 6px; }
+#signin button { margin-top: 12px; }
+
+/* library */
+.bar { display: flex; align-items: center; gap: 12px; padding: 20px 32px;
+  border-bottom: 1.5px solid var(--rule); background: var(--paper); }
+.bar nav { display: flex; gap: 8px; margin-left: 24px; flex: 1; }
+#library { overflow-y: auto; }
+#search { padding: 20px 32px 0; }
+#library-status { padding: 0 32px; }
+#grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 40px 28px; padding: 24px 32px 40px; }
+.book { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.cover { aspect-ratio: 2 / 3; border: 1.5px solid var(--ink); background: var(--paper);
+  display: flex; align-items: flex-end; overflow: hidden; position: relative; }
+.cover img { width: 100%; height: 100%; object-fit: cover; display: block; filter: grayscale(1); }
+.cover .fallback { padding: 10px; font-size: 15px; }
+.cover .badge { position: absolute; right: 0; bottom: 0; background: var(--ink); color: var(--paper);
+  font-size: 13px; padding: 2px 6px; }
+.book .t { font-size: 15px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical; overflow: hidden; }
+.book .a { font-size: 13px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#more { display: block; margin: 0 auto 60px; }
+
+/* reader */
+#reader { position: relative; overflow: hidden; }
+#book { position: absolute; top: 0; right: 0; bottom: 44px; left: 0; }
+foliate-view { display: block; width: 100%; height: 100%;
+  /* highlights darken the paper but leave the ink black */
+  --overlayer-highlight-opacity: .55; --overlayer-highlight-blend-mode: multiply; }
+#footer { position: absolute; left: 0; right: 0; bottom: 0; height: 44px; display: flex;
+  justify-content: space-between; align-items: center; padding: 0 48px; font-size: 14px; color: var(--dim); }
+#chapter { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 75%; }
+#menu { position: absolute; top: 0; left: 0; right: 0; z-index: 5; }
+#title { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+.panel { position: absolute; z-index: 6; top: 84px; left: 32px; right: 32px; bottom: 76px;
+  background: var(--paper); border: 1.5px solid var(--ink); padding: 24px 28px; overflow-y: auto; }
+.panel.small { bottom: auto; }
+.panel ol { list-style: none; margin: 0; padding: 0; }
+.panel li { padding: 12px 0; border-bottom: 1px solid #ccc; }
+#toc li.sub { padding-left: 28px; }
+#toc li.current { font-weight: bold; }
+.row { display: flex; align-items: center; gap: 12px; margin: 10px 0; }
+.row > span:first-child { width: 110px; color: var(--dim); }
+.row.end { justify-content: flex-end; }
+#size { min-width: 60px; text-align: center; }
+.hl-text { font-style: italic; }
+.hl-meta { font-size: 14px; color: var(--dim); margin-top: 6px; display: flex; gap: 16px; align-items: center; }
+.hl-meta button { padding: 2px 10px; font-size: 14px; }
+.hl-note { margin-top: 6px; }
+.selbar { position: absolute; z-index: 7; display: flex; background: var(--paper); border: 1.5px solid var(--ink); }
+.selbar button { border: 0; border-right: 1px solid var(--ink); }
+.selbar button:last-child { border-right: 0; }
+#note-dialog { top: 160px; }
+#note-quote { margin: 0 0 16px; font-style: italic; max-height: 200px; overflow: hidden; }
+#busy { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 10; background: rgba(255,255,255,.85);
+  display: flex; align-items: center; justify-content: center; font-size: 22px; }
+
+/* Smaller tablets (8" and under): three covers a row. */
+@media (max-width: 760px) {
+  #grid { grid-template-columns: repeat(3, 1fr); gap: 32px 20px; }
+}
+
+/* Older WebViews (before Chrome 88): no aspect-ratio, and before 84 no gap in flexbox. */
+@supports not (aspect-ratio: 1) {
+  .cover { height: 0; padding-top: 150%; }
+  .cover img { position: absolute; top: 0; left: 0; }
+  .cover .fallback { position: absolute; bottom: 0; left: 0; }
+  .bar > * + *, .bar nav > * + *, .row > * + *, .hl-meta > * + * { margin-left: 12px; }
+  .book > * + * { margin-top: 8px; }
+}

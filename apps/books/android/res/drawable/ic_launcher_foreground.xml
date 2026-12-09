@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An open book with a highlighted line, drawn in the 108dp adaptive-icon canvas
+     (the visible safe zone is the central 66dp). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- highlight band on the right page -->
+    <path android:fillColor="#B0B0B0" android:pathData="M57,47h17v5h-17z"/>
+    <!-- pages -->
+    <path android:strokeColor="#000000" android:strokeWidth="2.5" android:strokeLineJoin="round"
+        android:fillColor="#00000000"
+        android:pathData="M54,38 C48,34 40,33 32,34 L32,72 C40,71 48,72 54,76 C60,72 68,71 76,72 L76,34 C68,33 60,34 54,38 Z M54,38 L54,76"/>
+    <!-- lines of text -->
+    <path android:strokeColor="#000000" android:strokeWidth="1.8" android:strokeLineCap="round"
+        android:pathData="M37,43h12 M37,49.5h12 M37,56h12 M37,62.5h9 M59,43h12 M59,49.5h12 M59,56h12 M59,62.5h8"/>
+</vector>

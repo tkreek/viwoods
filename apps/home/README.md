@@ -4,8 +4,8 @@ A simplified AiPaper home screen. It has a full-height wallpaper, a
 clock, and an Omarchy "Solitude" panel listing recent notes and books plus
 quick app links, set in iA Writer Mono S. The panel is about 68% opaque, so the
 wallpaper shows through. "+ new" is a filled button. The wallpaper runs under a
-transparent status bar, and a small white cutout in the top-right corner keeps
-the status icons readable.
+transparent status bar. The status icons (time, Wi-Fi, battery) are white, on a
+small tab in the top-right corner styled like the panel.
 
 **Wallpaper.** Ink Home shows the system wallpaper: the one applied in Viwoods
 Settings → General → Wallpaper and Signature, which is also the lock, boot and
@@ -40,6 +40,14 @@ The "all" app list hides Android's own Settings (Viwoods Settings is the one to
 use; the system one still opens from other apps) and shortens Calibre-Web
 Companion to "calibre" and the reader ("Learning") to "library". Both are set in `AppsActivity.java` (`HIDDEN`, `NAMES`).
 
-The launcher reads the vendor's exported notes and books providers and opens
-those apps with their existing document IDs. It does not migrate or duplicate
+The launcher reads the vendor's exported notes provider and opens notes with
+their existing document IDs. Books come from the [books app](../books/README.md)
+when it is installed: the books most recently opened there, with progress, read
+from its provider (`content://local.inkbooks.recent/books`, guarded by a
+signature permission both apps' shared key satisfies). Tapping one opens it in
+the books app; "books ›" opens the app. Without the books app, the list falls
+back to the Viwoods reader's provider. It does not migrate or duplicate
 content.
+
+Reinstalling Ink Home makes Android forget it as the default launcher; restore
+it with `adb shell cmd package set-home-activity local.inkhome/.HomeActivity`.

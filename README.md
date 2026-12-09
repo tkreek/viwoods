@@ -8,6 +8,7 @@ AiPaper, with shared build tools and device-restoration documentation.
 | Patched stock reader | `apps/reader/` | `make reader` |
 | Ink Home launcher | `apps/home/` | `make home` |
 | Excalidraw / InkDraw | `apps/inkdraw/` | `make inkdraw` |
+| books: e-reader for a Calibre-Web library, highlights saved to it | `apps/books/` | `make books` ([how it syncs](apps/books/README.md)) |
 | Reader boot module | `apps/reader/persistent-reader/` | [Setup and rollback](apps/reader/persistent-reader/README.md) |
 | System skin (font, wallpaper sync to Ink Home, boot and power-off) | `apps/skin/` | `make skin` ([install and undo](apps/skin/README.md)) |
 | Vendor app skins: Paper, Viwoods Files, Settings wallpapers | `apps/tui/` | `make paper`, `make files`, `make settings` ([install and undo](apps/tui/README.md)) |

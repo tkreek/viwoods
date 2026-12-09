@@ -41,6 +41,7 @@ public class HomeActivity extends Activity {
             {"chatgpt", "com.openai.chatgpt"},
             {"obsidian", "md.obsidian"},
             {"excalidraw", "local.inkdraw"},
+            {"books", "local.inkbooks"},
             {"settings", "com.wisky.setting.se01"},
     };
 
@@ -129,18 +130,20 @@ public class HomeActivity extends Activity {
         column.setPadding(pad, Theme.dp(this, 56), pad, pad);
         root.addView(column, new FrameLayout.LayoutParams(-1, -1));
 
-        // The wallpaper runs under the status bar; a white cutout in the top-right corner
-        // keeps the status icons (time, radios, battery) readable on e-ink.
+        // The wallpaper runs under the status bar; a dark tab in the top-right corner, styled
+        // like the panel, keeps the (white) status icons readable on e-ink. 185dp wide: the
+        // icons (time, Wi-Fi, battery %) end about 73 px from the right edge, and this leaves
+        // about the same margin on their left.
         View cutout = new View(this);
         cutout.setBackground(Theme.cutout(this));
-        FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(Theme.dp(this, 240), 0,
+        FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(Theme.dp(this, 185), 0,
                 Gravity.TOP | Gravity.END);
         root.addView(cutout, cl);
         root.setOnApplyWindowInsetsListener((v, insets) -> {
             int top = insets.getInsets(android.view.WindowInsets.Type.statusBars()).top;
-            // The status icons sit below the bar's middle (measured centre at about 2/3 of
-            // its height), so the tab runs 10dp past the bar to centre them in the white.
-            cl.height = top + Theme.dp(this, 10);
+            // The status icons sit a little below the bar's middle, so the tab runs 4dp past
+            // the bar to centre them in it.
+            cl.height = top + Theme.dp(this, 4);
             cutout.setLayoutParams(cl);
             column.setPadding(pad, top + Theme.dp(this, 56), pad, pad);
             return insets;
@@ -170,7 +173,7 @@ public class HomeActivity extends Activity {
 
         notesList = section(panel, "notes", Data::notesHome, "+ new", v -> Data.newNote(this));
         gap(panel, 26);
-        booksList = section(panel, "books", Data::booksHome, null, null);
+        booksList = section(panel, "books", () -> Data.booksHome(this), null, null);
         gap(panel, 26);
         panel.addView(header("apps", null, null, null));
         gap(panel, 10);

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>books</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- sign in -->
+<section id="signin" hidden>
+  <h1>books</h1>
+  <p class="dim">Sign in to your Calibre-Web library.</p>
+  <form id="signin-form">
+    <label>server<input name="url" type="url" autocomplete="url" placeholder="https://books.example.com" required></label>
+    <label>username<input name="user" autocomplete="username" autocapitalize="none" required></label>
+    <label>password<input name="pass" type="password" autocomplete="current-password" required></label>
+    <button type="submit">sign in</button>
+    <p id="signin-error" class="error"></p>
+  </form>
+</section>
+
+<!-- library -->
+<section id="library" hidden>
+  <header class="bar">
+    <h1>books</h1>
+    <nav>
+      <button data-tab="tablet" class="tab">on tablet</button>
+      <button data-tab="library" class="tab">library</button>
+    </nav>
+    <button id="account" class="quiet" title="account">⋯</button>
+  </header>
+  <form id="search" hidden><input type="search" name="q" placeholder="search the library"></form>
+  <p id="library-status" class="dim"></p>
+  <div id="grid"></div>
+  <button id="more" class="quiet" hidden>more</button>
+</section>
+
+<!-- reader -->
+<section id="reader" hidden>
+  <div id="book"></div>
+  <footer id="footer"><span id="chapter"></span><span id="progress"></span></footer>
+  <header id="menu" class="bar" hidden>
+    <button id="close" class="quiet">‹ books</button>
+    <span id="title"></span>
+    <button id="contents-btn" class="quiet">contents</button>
+    <button id="highlights-btn" class="quiet">highlights</button>
+    <button id="type-btn" class="quiet">Aa</button>
+  </header>
+  <div id="type" class="panel small" hidden>
+    <div class="row"><span>size</span><button data-size="-1">A−</button><span id="size"></span><button data-size="1">A+</button></div>
+    <div class="row"><span>font</span><button data-font="book">book</button><button data-font="serif">serif</button><button data-font="sans">sans</button></div>
+    <div class="row"><span>page turn</span><button data-turn="sweep">sweep</button><button data-turn="instant">instant</button></div>
+    <div class="row"><span>spacing</span><button data-spacing="1.3">tight</button><button data-spacing="1.5">normal</button><button data-spacing="1.8">loose</button></div>
+  </div>
+  <div id="contents" class="panel" hidden><h2>contents</h2><ol id="toc"></ol></div>
+  <div id="highlights" class="panel" hidden><h2>highlights</h2><p id="sync-note" class="dim"></p><ol id="hl-list"></ol></div>
+  <div id="selbar" class="selbar" hidden>
+    <button data-act="highlight">highlight</button>
+    <button data-act="note">note</button>
+    <button data-act="delete">delete</button>
+    <button data-act="cancel">×</button>
+  </div>
+  <div id="note-dialog" class="panel small" hidden>
+    <blockquote id="note-quote"></blockquote>
+    <textarea id="note-text" rows="5" placeholder="note"></textarea>
+    <div class="row end"><button id="note-cancel" class="quiet">cancel</button><button id="note-save">save</button></div>
+  </div>
+</section>
+
+<div id="busy" hidden></div>
+<script src="compat.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

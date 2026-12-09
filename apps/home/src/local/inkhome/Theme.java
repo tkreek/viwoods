@@ -39,30 +39,26 @@ final class Theme {
     }
 
     /**
-     * Draw under a transparent status bar (dark icons). The home screen puts a white
-     * cutout behind the icons; see {@link #cutout}.
+     * Draw under a transparent status bar with light icons. The home screen puts a dark
+     * tab behind the icons; see {@link #cutout}.
      */
     static void edgeToEdge(android.view.Window w) {
         w.setDecorFitsSystemWindows(false);
         w.setStatusBarColor(0x00000000);
         android.view.WindowInsetsController c = w.getInsetsController();
         if (c != null) {
-            c.setSystemBarsAppearance(android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS,
-                    android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS);
+            c.setSystemBarsAppearance(0, android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS);
         }
     }
 
-    /** White tab behind the status icons, with the panel border along its open edges. */
+    /**
+     * The tab behind the status icons: a light veil of the panel's colour (about 40%, no
+     * border), just enough to keep the white icons readable over a light sky.
+     */
     static android.graphics.drawable.Drawable cutout(Context c) {
         GradientDrawable fill = new GradientDrawable();
-        fill.setColor(0xFFFFFFFF);
-        GradientDrawable edge = new GradientDrawable();
-        edge.setColor(BACKGROUND);
-        android.graphics.drawable.LayerDrawable d =
-                new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{edge, fill});
-        int b = dp(c, 2);
-        d.setLayerInset(1, b, 0, 0, b);  // border on the left and bottom only
-        return d;
+        fill.setColor((0x66 << 24) | (BACKGROUND & 0x00FFFFFF));
+        return fill;
     }
 
     /** A filled, square button: light fill, dark text. */

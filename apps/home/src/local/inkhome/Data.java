@@ -11,13 +11,17 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Recent notes and books, read from the same exported providers the Viwoods launcher uses,
- * and the intents it uses to open them (see HANDOFF.md, "Ink Home").
+ * Recent notes, read from the same exported provider the Viwoods launcher uses, and recent
+ * books from the books app (apps/books, a Calibre-Web reader), with the intents that open
+ * them. Without the books app, books come from the Viwoods reader as before (see
+ * HANDOFF.md, "Ink Home").
  */
 final class Data {
     static final String TAG = "InkHome";
     static final String NOTES_PKG = "com.wisky.notewriter";
     static final String READ_PKG = "com.wisky.read";
+    static final String BOOKS_PKG = "local.inkbooks";
+    static final Uri INKBOOKS_URI = Uri.parse("content://local.inkbooks.recent/books");
     private static final Uri NOTES_URI = Uri.parse("content://com.wisky.libnotewriter.contentprovider.FileInfoProvider/file_info");
     private static final Uri BOOKS_URI = Uri.parse("content://com.wisky.ReadContentProvider/query");
     private static final int FLAG_NO_ANIMATION = Intent.FLAG_ACTIVITY_NO_ANIMATION;
@@ -31,8 +35,9 @@ final class Data {
     static final class Book {
         String id;
         String name;
-        String path;
+        String path;      // Viwoods reader only
         int percent;
+        boolean inkbooks; // from the books app
     }
 
     private Data() {
@@ -63,7 +68,33 @@ final class Data {
         return out;
     }
 
+    /** True if the books app is installed (its list replaces the Viwoods reader's). */
+    static boolean hasInkBooks(Context c) {
+        return c.getPackageManager().resolveContentProvider("local.inkbooks.recent", 0) != null;
+    }
+
     static List<Book> books(Context c, int limit) {
+        return hasInkBooks(c) ? inkBooks(c, limit) : viwoodsBooks(c, limit);
+    }
+
+    private static List<Book> inkBooks(Context c, int limit) {
+        List<Book> out = new ArrayList<>();
+        try (Cursor cur = c.getContentResolver().query(INKBOOKS_URI, null, null, null, null)) {
+            while (cur != null && cur.moveToNext() && out.size() < limit) {
+                Book b = new Book();
+                b.inkbooks = true;
+                b.id = String.valueOf(cur.getInt(cur.getColumnIndexOrThrow("id")));
+                b.name = cur.getString(cur.getColumnIndexOrThrow("title"));
+                b.percent = Math.round(100 * cur.getFloat(cur.getColumnIndexOrThrow("fraction")));
+                out.add(b);
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "books app query failed", e);
+        }
+        return out;
+    }
+
+    private static List<Book> viwoodsBooks(Context c, int limit) {
         List<Book> out = new ArrayList<>();
         try (Cursor cur = c.getContentResolver().query(BOOKS_URI, null, null, null, null)) {
             if (cur == null) {
@@ -141,7 +172,13 @@ final class Data {
         return i;
     }
 
-    static Intent booksHome() {
+    static Intent booksHome(Context c) {
+        if (hasInkBooks(c)) {
+            Intent i = new Intent(Intent.ACTION_MAIN);
+            i.setClassName(BOOKS_PKG, BOOKS_PKG + ".MainActivity");
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | FLAG_NO_ANIMATION);
+            return i;
+        }
         Intent i = new Intent(Intent.ACTION_MAIN);
         i.setComponent(new ComponentName(READ_PKG, "com.wisky.modulebookshelf.activity.BookShelfActivity"));
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | FLAG_NO_ANIMATION);
@@ -149,6 +186,20 @@ final class Data {
     }
 
     static void openBook(Context c, Book b) {
+        if (b.inkbooks) {
+            // MAIN, to match the activity's launcher filter: Android 13 blocks explicit
+            // intents to another app's activity that don't match one of its filters.
+            Intent open = new Intent(Intent.ACTION_MAIN);
+            open.setClassName(BOOKS_PKG, BOOKS_PKG + ".MainActivity");
+            open.putExtra("bookId", Integer.parseInt(b.id));
+            open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | FLAG_NO_ANIMATION);
+            try {
+                c.startActivity(open);
+            } catch (Exception e) {
+                Log.w(TAG, "could not open book " + b.id, e);
+            }
+            return;
+        }
         boolean epub = b.path.toLowerCase().endsWith("epub");
         Intent open = new Intent(Intent.ACTION_MAIN);
         open.setComponent(new ComponentName(READ_PKG, epub
@@ -158,7 +209,7 @@ final class Data {
         open.putExtra("fileId", b.id);
         open.putExtra("fileName", b.name);
         open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | FLAG_NO_ANIMATION);
-        startStack(c, booksHome(), open);
+        startStack(c, booksHome(c), open);
     }
 
     /** Like the stock launcher: the list screen underneath, so Back returns to it. */

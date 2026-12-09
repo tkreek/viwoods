@@ -2,6 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.inkhome"
     android:versionCode="1" android:versionName="1.0">
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"/>
+    <uses-permission android:name="local.inkbooks.permission.READ_RECENT"/>
     <application android:label="Ink Home" android:allowBackup="false"
         android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
         <activity android:name="local.inkhome.HomeActivity" android:exported="true"
